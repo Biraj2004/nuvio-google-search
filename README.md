@@ -4,13 +4,15 @@
 
 # Nuvio for Google Search
 
-**Adds a floating Watch on Nuvio shortcut to movie and TV results on Google, DuckDuckGo, and Brave Search.**
+**Adds a floating Watch on Nuvio shortcut to movie and TV results on Google Search, DuckDuckGo, and Brave Search.**
 
-Directly opens titles in the Nuvio Web streaming client with exact title resolution, zero desktop app requirements, and zero popups.
+Directly opens titles in **[Nuvio Web Enhanced](https://nuvio-web-enhanced-rho.vercel.app/)** (`https://nuvio-web-enhanced-rho.vercel.app/`) with exact title resolution, zero desktop app requirements, and zero popups.
 
+[![Version: 1.1.0](https://img.shields.io/badge/Version-1.1.0-111111?style=flat-square)](src/manifest.json)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-111111?style=flat-square&logo=googlechrome&logoColor=white)](src/manifest.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-111111?style=flat-square)](LICENSE)
-[![Cross-Browser](https://img.shields.io/badge/Compatibility-Chrome%20|%20Brave%20|%20Edge%20|%20Opera%20|%20Firefox-111111?style=flat-square)](guide/cross-browser-compatibility.md)
+[![Search Engines](https://img.shields.io/badge/Search-Google%20|%20DuckDuckGo%20|%20Brave-111111?style=flat-square)](#where-it-works)
+[![Cross-Browser](https://img.shields.io/badge/Browsers-Chrome%20|%20Brave%20|%20Edge%20|%20Opera%20|%20Firefox-111111?style=flat-square)](#where-it-works)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-111111?style=flat-square)](src/)
 
 ---
@@ -20,9 +22,9 @@ Directly opens titles in the Nuvio Web streaming client with exact title resolut
 ## Table of Contents
 
 - [Overview](#overview)
+- [Where It Works](#where-it-works)
 - [Key Features](#key-features)
 - [How It Works](#how-it-works)
-- [Browser Compatibility](#browser-compatibility)
 - [Quick Start & Installation](#quick-start--installation)
 - [Site Access](#site-access)
 - [Configuration](#configuration)
@@ -44,6 +46,35 @@ Clicking the Nuvio option initiates a direct web streaming pipeline:
 
 ---
 
+## Where It Works
+
+### 1. Supported Streaming Client
+
+| Target | URL | Behavior |
+| :--- | :--- | :--- |
+| **Nuvio Web Enhanced** | [`https://nuvio-web-enhanced-rho.vercel.app/`](https://nuvio-web-enhanced-rho.vercel.app/) | All **Watch on Nuvio** launches open directly on `/search`, trigger search automatically, resolve exact IMDb/TMDB/year/type matches, and open the movie or series detail modal. |
+
+### 2. Supported Search Engines
+
+| Search Engine | Supported URL Pattern | Detection & Behavior |
+| :--- | :--- | :--- |
+| **Google Search** | `https://www.google.com/search*` | Detects movie, TV, and broadcast Knowledge Panels (`data-attrid`), extracts title, release year, type (`movie` / `series`), and verified IMDb ID. *(Regional Google domains such as `google.co.in` should search via `www.google.com`.)* |
+| **DuckDuckGo** | `https://duckduckgo.com/*` (active `?q=` searches) | Detects movie and TV About/sidebar panels (`about-redesign`, `about-infobox`), works across SPA searches from the DuckDuckGo homepage, and ignores non-media entities. |
+| **Brave Search** | `https://search.brave.com/search*` | Detects movie and TV `#infobox` cards, extracts title, release year, type, and verified IMDb ID, and ignores non-media infoboxes. |
+
+### 3. Supported Browsers
+
+| Browser | Engine | Manifest Format | Notes |
+| :--- | :--- | :--- | :--- |
+| **Google Chrome** | Chromium | Manifest V3 | Load `extensions/nuvio-google-search-chromium-v1.1.0.zip` (`dist/chromium/`). |
+| **Brave Browser** | Chromium | Manifest V3 | Load `extensions/nuvio-google-search-chromium-v1.1.0.zip` (`dist/chromium/`). |
+| **Microsoft Edge** | Chromium | Manifest V3 | Load `extensions/nuvio-google-search-chromium-v1.1.0.zip` (`dist/chromium/`). |
+| **Opera / Opera GX** | Chromium | Manifest V3 | Load `extensions/nuvio-google-search-chromium-v1.1.0.zip` (`dist/chromium/`) and enable **Allow access to search page results** on `opera://extensions/`. |
+| **Vivaldi** | Chromium | Manifest V3 | Load `extensions/nuvio-google-search-chromium-v1.1.0.zip` (`dist/chromium/`). |
+| **Mozilla Firefox** | Gecko (109+) | Manifest V3 (Gecko MV3) | Load `extensions/nuvio-google-search-firefox-v1.1.0.zip` (`dist/firefox/`) via `about:debugging#/runtime/this-firefox`. |
+
+---
+
 ## Key Features
 
 - **Multi-Engine Knowledge Panel Integration**: Works on Google Search, DuckDuckGo, and Brave Search while keeping native search controls intact.
@@ -60,10 +91,10 @@ Clicking the Nuvio option initiates a direct web streaming pipeline:
 ## How It Works
 
 ```
-Google Search Query (Movie or Series)
+Search Query on Google / DuckDuckGo / Brave (Movie or Series)
                   │
                   ▼
-   Knowledge Panel Detected
+   Media Panel Detected (Title, Year, Type, IMDb ID)
                   │
                   ▼
        [Watch on Nuvio] Button
@@ -72,28 +103,15 @@ Google Search Query (Movie or Series)
        Direct Web Launch (One-Click)
                   │
                   ▼
-       Open Nuvio Web in New Tab
-       (https://nuvio-web-enhanced-rho.vercel.app/search?q=...)
+       Open Nuvio Web Enhanced in New Tab
+       (https://nuvio-web-enhanced-rho.vercel.app/search?q=...&imdb=...&type=...&year=...)
                   │
                   ▼
-       Companion Script Auto-Searches
+       Companion Script Resolves Exact Match
                   │
                   ▼
-       Instant Streaming Results
+       Opens Exact Movie / Series Detail Modal
 ```
-
----
-
-## Browser Compatibility
-
-| Browser | Supported Engine | Extension Manifest | Status |
-| :--- | :--- | :--- | :--- |
-| **Google Chrome** | Chromium | Manifest V3 | Fully Supported |
-| **Brave Browser** | Chromium | Manifest V3 | Fully Supported |
-| **Microsoft Edge** | Chromium | Manifest V3 | Fully Supported |
-| **Opera / Opera GX** | Chromium | Manifest V3 | Fully Supported |
-| **Vivaldi** | Chromium | Manifest V3 | Fully Supported |
-| **Mozilla Firefox** | Gecko | Manifest V3 | Fully Supported |
 
 ---
 
