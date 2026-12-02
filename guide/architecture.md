@@ -13,8 +13,8 @@ The Nuvio for Google Search extension integrates Nuvio streaming access into Goo
 |   +------------------------------------------------------------------------+   |
 |   |                       Google Knowledge Panel                           |   |
 |   |   +-------------------+  +--------------------+  +-----------------+   |   |
-|   |   | Movie / TV Title  |  | "Where to Watch"   |  | Quick Action    |   |   |
-|   |   | & Subtitle Info   |  | Container          |  | Buttons Row     |   |   |
+|   |   | Movie / TV Title  |  | IMDb Link          |  | Subtitle Info   |   |   |
+|   |   | (data-attrid)     |  | (tt\d+)            |  | (Year / Type)   |   |   |
 |   |   +-------------------+  +--------------------+  +-----------------+   |   |
 |   |                                    |                      |            |   |
 |   +------------------------------------|----------------------|------------+   |
@@ -77,4 +77,4 @@ The Nuvio for Google Search extension integrates Nuvio streaming access into Goo
 
 ### 5. User Interface Panels
 - **Popup (`src/popup/`)**: Displays active extension status, current target URL, direct "Open Nuvio Web" button, and settings access.
-- **Options (`src/options/`)**: Custom web client endpoint override and search injection feature toggles.
+- **Options (`src/options/`)**: Toggles for showing the floating Google Search shortcut (`enableFabFallback`) and auto-triggering search on Nuvio Web (`autoSearchWeb`).

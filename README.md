@@ -24,6 +24,7 @@ Directly opens titles in the Nuvio Web streaming client with zero desktop app re
 - [How It Works](#how-it-works)
 - [Browser Compatibility](#browser-compatibility)
 - [Quick Start & Installation](#quick-start--installation)
+- [Site Access](#site-access)
 - [Configuration](#configuration)
 - [Documentation Index](#documentation-index)
 - [Project Architecture](#project-architecture)
@@ -51,7 +52,7 @@ Clicking the Nuvio option initiates a direct web streaming pipeline:
 - **No Popups or Prompts**: Clean, instant one-click streaming experience without dialogs or background scroll interference.
 - **Cross-Browser Engine Support**: Manifest V3 compliant across Chromium (Chrome, Brave, Opera, Microsoft Edge, Vivaldi) and Gecko (Mozilla Firefox).
 - **Zero Runtime Dependencies**: Written entirely in vanilla JavaScript (ES6+), standard WebExtension APIs, and pure CSS.
-- **Dark & Light Mode Aware**: Dynamically adapts colors and contrast to match Google's active theme.
+- **Accessible High-Contrast Capsule**: Uses a crisp dark capsule with visible keyboard focus outlines and reduced-motion support.
 - **Strict Privacy**: Zero tracking, zero telemetry, and zero third-party analytics.
 
 ---
@@ -107,7 +108,7 @@ Ready-to-use release archives with self-contained directory structures are locat
 
 1. Clone or download this repository:
    ```bash
-   git clone https://github.com/example/nuvio-google-search.git
+   git clone https://github.com/Biraj2004/nuvio-google-search.git
    cd nuvio-google-search
    ```
 2. Build the distribution packages:
@@ -183,6 +184,9 @@ nuvio-google-search/
 │   ├── content/google.css
 │   ├── content/nuvio-web.js
 │   ├── icons/
+│   │   ├── icon-*.png
+│   │   ├── icon.svg
+│   │   └── nuvio-provider-*.png
 │   ├── options/
 │   ├── popup/
 │   └── utils/

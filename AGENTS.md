@@ -23,6 +23,9 @@ nuvio-google-search/
 ├── AGENTS.md                       # Agent & developer instructions (this file)
 ├── LICENSE                         # MIT License
 ├── README.md                       # Root open-source documentation
+├── assets/
+│   ├── logo.png                    # 512x512 master extension logo
+│   └── logo.svg                    # Vector master logo
 ├── extensions/                     # Pre-packaged release archives
 │   ├── README.md                   # Archive manifest and instructions
 │   ├── nuvio-google-search-chromium-v1.0.0.zip
@@ -47,7 +50,12 @@ nuvio-google-search/
 │   │   ├── icon-48.png             # 48x48 icon
 │   │   ├── icon-128.png            # 128x128 icon
 │   │   ├── icon-256.png            # 256x256 icon
-│   │   └── icon.svg                # Vector SVG icon
+│   │   ├── icon.svg                # Vector SVG icon
+│   │   ├── nuvio-provider-16.png   # 16x16 provider shortcut icon
+│   │   ├── nuvio-provider-32.png   # 32x32 provider shortcut icon
+│   │   ├── nuvio-provider-48.png   # 48x48 provider shortcut icon
+│   │   ├── nuvio-provider-128.png  # 128x128 provider shortcut icon
+│   │   └── nuvio-provider-256.png  # 256x256 provider shortcut icon
 │   ├── options/
 │   │   ├── options.html            # Extension options page
 │   │   ├── options.css             # Options styling

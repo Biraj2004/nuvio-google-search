@@ -7,10 +7,10 @@ This document records the architectural and design decisions made for the Nuvio 
 ### ADR-001: Manifest V3 Architecture Across Chromium and Gecko
 
 - **Status**: Accepted
-- **Context**: Modern browsers require Manifest V3 for new extensions. Chromium browsers (Chrome, Brave, Opera, Edge) use background service workers, while Firefox supports event-driven scripts in MV3 with explicit `browser_specific_settings.gecko.id`.
-- **Decision**: Develop against a unified Manifest V3 codebase. Use a build step (`scripts/build.py`) that exports target-specific manifests:
-  - `dist/chromium`: Native MV3 service worker.
-  - `dist/firefox`: MV3 with `browser_specific_settings` and `background.scripts`.
+- **Context**: Modern browsers require Manifest V3 for new extensions. Chromium browsers (Chrome, Brave, Opera, Edge, Vivaldi) support standard MV3 manifests, while Firefox MV3 requires `browser_specific_settings.gecko.id`.
+- **Decision**: Develop against a unified Manifest V3 codebase without a background service worker. Use a build step (`scripts/build.py`) that exports target-specific manifests:
+  - `dist/chromium`: Native MV3 manifest copied from `src/manifest.json`.
+  - `dist/firefox`: MV3 manifest with `browser_specific_settings.gecko` injected.
 - **Consequences**: Single source of truth in `src/`, with automated generation of fully compliant distributions for both browser families without runtime compromises.
 
 ---
@@ -47,7 +47,7 @@ This document records the architectural and design decisions made for the Nuvio 
 ### ADR-005: Companion Script for Web Client Auto-Search
 
 - **Status**: Accepted
-- **Context**: Opening `https://nuvio-web-enhanced-rho.vercel.app/` as a fallback should take the user directly to the movie or show, rather than dropping them on an empty search bar.
+- **Context**: Navigating directly to `https://nuvio-web-enhanced-rho.vercel.app/` should take the user straight to the movie or show results, rather than dropping them on an empty search bar.
 - **Decision**: Include a lightweight content script targeting `https://nuvio-web-enhanced-rho.vercel.app/search*` that reads query parameters (`?q=...`), sets `sessionStorage.lastSearchQuery`, and simulates synthetic input events on the search bar to trigger automatic search results.
 - **Consequences**: Seamless end-to-end user experience across both desktop and web paths.
 

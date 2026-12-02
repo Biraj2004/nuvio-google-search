@@ -28,7 +28,12 @@ nuvio-google-search-chromium-v1.0.0.zip
     │   ├── icon-48.png
     │   ├── icon-128.png
     │   ├── icon-256.png
-    │   └── icon.svg
+    │   ├── icon.svg
+    │   ├── nuvio-provider-16.png
+    │   ├── nuvio-provider-32.png
+    │   ├── nuvio-provider-48.png
+    │   ├── nuvio-provider-128.png
+    │   └── nuvio-provider-256.png
     ├── options/
     │   ├── options.html
     │   ├── options.css

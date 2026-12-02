@@ -124,11 +124,16 @@
     link.setAttribute('aria-label', 'Watch on Nuvio');
     link.title = 'Watch on Nuvio';
 
-    const iconUrl = window.nuvioBrowser.runtime.getURL('icons/nuvio-provider-32.png');
-    link.innerHTML = `
-      <img src="${iconUrl}" alt="" width="22" height="22">
-      <span>Watch on Nuvio</span>
-    `;
+    const img = document.createElement('img');
+    img.src = window.nuvioBrowser.runtime.getURL('icons/nuvio-provider-32.png');
+    img.alt = '';
+    img.width = 22;
+    img.height = 22;
+
+    const label = document.createElement('span');
+    label.textContent = 'Watch on Nuvio';
+
+    link.append(img, label);
     return link;
   }
 

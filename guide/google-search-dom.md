@@ -17,7 +17,7 @@ The title is resolved in priority order:
 3. `div[data-attrid="kc:/tv/tv_program:title"]`
 4. `h2[data-attrid="title"]`
 5. `div[data-attrid*="title"] h2`
-6. `h2.qrShPb` (Google Knowledge Panel header)
+6. `.qrShPb` (Google Knowledge Panel header)
 7. Query input fallback: `input[name="q"], textarea[name="q"]` (with query sanitization).
 
 #### Content Type Classification
@@ -33,12 +33,12 @@ If an IMDb link is present anywhere within the SERP or Knowledge Panel:
 const imdbLink = document.querySelector("a[href*='imdb.com/title/tt'], a[href*='m.imdb.com/title/tt']");
 const imdbId = imdbLink?.href.match(/title\/(tt\d+)/i)?.[1];
 ```
-This enables exact, 1:1 content resolution via `nuvio:///detail/{contentType}/{imdbId}`.
+This enables exact, 1:1 content resolution when constructing `https://nuvio-web-enhanced-rho.vercel.app/search?q={title}&imdb={imdbId}&type={contentType}`.
 
 ## Mutation Observer & Dynamic SPA Navigations
 
 Google Search handles user queries dynamically without full page reloads:
-- When a user modifies their search in the input bar or clicks auto-complete suggestions, Google performs client-side fetches and swaps `#rcnt` or `#search`.
-- The extension attaches a debounced `MutationObserver` on `#rcnt` (or `document.body` if `#rcnt` is absent) with a 150ms debounce window.
-- If mutations add elements, `extractMediaMetadata()` re-evaluates the page.
-- Existing injected elements are tagged with `.nuvio-injected` and verified by element ID to avoid layout thrashing and duplicate buttons.
+- When a user modifies their search in the input bar or clicks auto-complete suggestions, Google performs client-side fetches and swaps the Knowledge Panel DOM.
+- The extension attaches a debounced `MutationObserver` on `document.body` (`childList`, `subtree`, `characterData`) with a 150ms debounce window, plus `popstate` and `hashchange` listeners.
+- When mutations occur, `extractMediaMetadata()` re-evaluates the page.
+- The injected shortcut is tagged with `.nuvio-injected` and `#nuvio-floating-action-pill` so its `href` updates in place or removes cleanly without duplicating nodes.

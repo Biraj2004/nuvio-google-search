@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (window.nuvioBrowser && window.nuvioBrowser.raw && window.nuvioBrowser.raw.runtime && window.nuvioBrowser.raw.runtime.openOptionsPage) {
         window.nuvioBrowser.raw.runtime.openOptionsPage();
       } else {
-        window.open('../options/options.html');
+        window.open('../options/options.html', '_blank', 'noopener,noreferrer');
       }
     });
   }
