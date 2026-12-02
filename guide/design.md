@@ -14,5 +14,5 @@ The Nuvio for Google Search interface adheres to strict design standards:
 - Fixed at the lower trailing corner, with space for device safe areas.
 - The 44px-high desktop pill shows the Nuvio icon and “Watch on Nuvio”.
 - Viewports up to 600px wide or 420px high use a 44px square target with the same accessible name.
-- The shortcut hides when scrolling down past 150px and returns on upward scroll. Keyboard focus also reveals it.
+- The shortcut hides when scrolling down past 250px and returns on upward scroll. Keyboard focus also reveals it.
 - The capsule uses a deep neutral surface, pale label, quiet violet border, and visible keyboard focus outline.

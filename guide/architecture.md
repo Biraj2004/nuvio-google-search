@@ -52,21 +52,21 @@ The Nuvio for Google Search extension integrates Nuvio streaming access into Goo
 
 ## Component Breakdown
 
-### 1. Google Search Content Script (`src/content/google.js`)
-- **Match**: `https://www.google.com/search*`; the script handles the `/search` route.
-- **Metadata Extraction**: Scrapes the current page for entity identifiers including IMDb ID (`tt\d+`), entity title, media type (`movie` vs `series`), and release year.
-- **Floating shortcut**: Adds a fixed link to the viewport on movie and TV Knowledge Panels. Google controls and other providers stay in their original containers.
-- **Mutation observer**: Monitors `document.body` to update or remove the shortcut when results change.
+### 1. Search Engine Content Script (`src/content/google.js`)
+- **Matches**: `https://www.google.com/search*`, `https://duckduckgo.com/*`, and `https://search.brave.com/search*`.
+- **Metadata Extraction**: Scrapes the current page for verified IMDb ID (`tt\d+`), entity title, media type (`movie` vs `series`), and release year while ignoring non-media infoboxes.
+- **Floating shortcut**: Adds a fixed link to the viewport on movie and TV panels. Native search controls stay in their original containers.
+- **Mutation observer**: Monitors `document.body` to update or remove the shortcut on dynamic SPA searches.
 
 ### 2. Direct Web Launcher (`src/utils/protocol-launcher.js`)
-- Formats destination search URL: `https://nuvio-web-enhanced-rho.vercel.app/search?q={query}&imdb={imdbId}&type={contentType}`.
+- Formats destination search URL: `https://nuvio-web-enhanced-rho.vercel.app/search?q={query}&imdb={imdbId}&type={contentType}&year={year}`.
 - Sets the destination for the shortcut, which opens in a new tab.
 - Operates with zero desktop application checks, zero in-page prompt dialogs, and zero background thread overhead.
 
 ### 3. Companion Content Script (`src/content/nuvio-web.js`)
 - Activates on `https://nuvio-web-enhanced-rho.vercel.app/search*`.
-- Parses incoming search parameters (`?q=...`).
-- Populates `sessionStorage.lastSearchQuery` and triggers the search input element via synthetic React-compatible event dispatchers, ensuring instant query execution.
+- Parses incoming launch parameters (`q`, `imdb`, `type`, `year`).
+- Populates `sessionStorage.lastSearchQuery`, triggers search input dispatch, resolves exact IMDb/TMDB or `year + type` matches, and automatically opens the target `MovieDetails` modal (with a one-time `lastOpenedMovie` preload fallback if the title is outside the top search cards).
 
 ### 4. Storage & Preference Layer (`src/utils/storage.js`)
 - Wraps `chrome.storage.sync` with automatic fallback to `chrome.storage.local`.

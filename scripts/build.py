@@ -178,6 +178,11 @@ def main():
     chrome_zip_name = f"nuvio-google-search-chromium-v{version}.zip"
     firefox_zip_name = f"nuvio-google-search-firefox-v{version}.zip"
 
+    # Remove stale versioned release archives in extensions/ before writing current version
+    for existing_name in os.listdir(EXTENSIONS_DIR):
+        if existing_name.startswith('nuvio-google-search-') and existing_name.endswith('.zip'):
+            os.remove(os.path.join(EXTENSIONS_DIR, existing_name))
+
     # Save release archives inside extensions/ directory
     ext_chrome_zip = os.path.join(EXTENSIONS_DIR, chrome_zip_name)
     ext_firefox_zip = os.path.join(EXTENSIONS_DIR, firefox_zip_name)

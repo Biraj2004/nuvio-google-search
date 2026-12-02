@@ -4,9 +4,9 @@
 
 # Nuvio for Google Search
 
-**Adds a floating Watch on Nuvio shortcut to movie and TV results on Google Search.**
+**Adds a floating Watch on Nuvio shortcut to movie and TV results on Google, DuckDuckGo, and Brave Search.**
 
-Directly opens titles in the Nuvio Web streaming client with zero desktop app requirements and zero popups.
+Directly opens titles in the Nuvio Web streaming client with exact title resolution, zero desktop app requirements, and zero popups.
 
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-111111?style=flat-square&logo=googlechrome&logoColor=white)](src/manifest.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-111111?style=flat-square)](LICENSE)
@@ -35,19 +35,19 @@ Directly opens titles in the Nuvio Web streaming client with zero desktop app re
 
 ## Overview
 
-When Google Search shows a movie or TV Knowledge Panel, **Nuvio for Google Search** adds a floating **Watch on Nuvio** shortcut.
+When Google Search, DuckDuckGo, or Brave Search shows a movie or TV panel, **Nuvio for Google Search** adds a floating **Watch on Nuvio** shortcut.
 
 Clicking the Nuvio option initiates a direct web streaming pipeline:
-1. **Direct Web Launch**: Immediately opens the title inside the [Nuvio Web client](https://nuvio-web-enhanced-rho.vercel.app/) in a new browser tab.
-2. **Auto-Search Execution**: The companion script automatically populates the search query and triggers search results on Nuvio Web.
+1. **Direct Web Launch**: Immediately opens the title inside the [Nuvio Web client](https://nuvio-web-enhanced-rho.vercel.app/) in a new browser tab with `q`, `imdb`, `type`, and `year` context.
+2. **Exact Auto-Open**: The companion script triggers search, resolves the exact match via IMDb ID / TMDB lookup (with year and media type fallback), and opens the exact detail modal automatically.
 3. **Zero Friction**: No Windows desktop application schemes, no detection timeouts, and no in-page permission popups.
 
 ---
 
 ## Key Features
 
-- **Google Knowledge Graph Integration**: Adds a floating shortcut alongside the page while Google and Stremio keep their own Watch controls.
-- **Direct Web Navigation**: Instantly opens `https://nuvio-web-enhanced-rho.vercel.app/` with movie/series query parameters pre-populated.
+- **Multi-Engine Knowledge Panel Integration**: Works on Google Search, DuckDuckGo, and Brave Search while keeping native search controls intact.
+- **Direct Web Navigation & Exact Detail Open**: Opens `https://nuvio-web-enhanced-rho.vercel.app/` and resolves ambiguous titles (such as `King (2026)`) directly to their detail modal.
 - **Companion Auto-Search**: React-compatible automated input dispatch triggers search immediately upon landing on Nuvio Web.
 - **No Popups or Prompts**: Clean, instant one-click streaming experience without dialogs or background scroll interference.
 - **Cross-Browser Engine Support**: Manifest V3 compliant across Chromium (Chrome, Brave, Opera, Microsoft Edge, Vivaldi) and Gecko (Mozilla Firefox).
@@ -101,8 +101,8 @@ Google Search Query (Movie or Series)
 
 ### Option A: Install from Pre-Built Packages
 Ready-to-use release archives with self-contained directory structures are located in [`extensions/`](extensions/):
-- **Chromium (Chrome, Brave, Edge, Opera, Vivaldi)**: Extract [`extensions/nuvio-google-search-chromium-v1.0.0.zip`](extensions/nuvio-google-search-chromium-v1.0.0.zip), open `chrome://extensions/`, enable **Developer mode**, click **Load unpacked**, and select the extracted folder.
-- **Mozilla Firefox**: Extract [`extensions/nuvio-google-search-firefox-v1.0.0.zip`](extensions/nuvio-google-search-firefox-v1.0.0.zip), open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on...**, and select `manifest.json`.
+- **Chromium (Chrome, Brave, Edge, Opera, Vivaldi)**: Extract [`extensions/nuvio-google-search-chromium-v1.1.0.zip`](extensions/nuvio-google-search-chromium-v1.1.0.zip), open `chrome://extensions/` (or `edge://extensions/`, `brave://extensions/`, `opera://extensions/`), enable **Developer mode**, click **Load unpacked**, and select the extracted folder. In Opera, also enable **Allow access to search page results** on the extension card.
+- **Mozilla Firefox**: Extract [`extensions/nuvio-google-search-firefox-v1.1.0.zip`](extensions/nuvio-google-search-firefox-v1.1.0.zip), open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on...**, and select `manifest.json`.
 
 ### Option B: Build from Source
 
@@ -125,8 +125,10 @@ Detailed browser-by-browser instructions are documented in the [Installation Gui
 
 | Site | Used for |
 | :--- | :--- |
-| `https://www.google.com/search` | Detects movie and TV results and displays the floating shortcut. |
-| `https://nuvio-web-enhanced-rho.vercel.app/search` | Opens the title search and fills in the query when Auto-Search is enabled. |
+| `https://www.google.com/search*` | Detects movie and TV Knowledge Panels on Google Search and displays the floating shortcut. |
+| `https://duckduckgo.com/*` | Detects movie and TV About/infobox panels on DuckDuckGo Search and displays the floating shortcut. |
+| `https://search.brave.com/search*` | Detects movie and TV infobox panels on Brave Search and displays the floating shortcut. |
+| `https://nuvio-web-enhanced-rho.vercel.app/search*` | Opens the title search, resolves exact matches, and opens the detail modal when Auto-Search is enabled. |
 
 The browser lists site access by origin. The scripts run on the search pages described above. The extension uses the browser’s `storage` permission for its settings. If your regional Google URL stays on its own domain, search from [Google Search](https://www.google.com/) to use the extension.
 
@@ -168,8 +170,8 @@ nuvio-google-search/
 ├── README.md                       # Main project documentation
 ├── extensions/                     # Pre-packaged release archives
 │   ├── README.md                   # Packaging reference
-│   ├── nuvio-google-search-chromium-v1.0.0.zip
-│   └── nuvio-google-search-firefox-v1.0.0.zip
+│   ├── nuvio-google-search-chromium-v1.1.0.zip
+│   └── nuvio-google-search-firefox-v1.1.0.zip
 ├── guide/                          # Technical guides and specifications
 │   ├── architecture.md
 │   ├── configuration.md

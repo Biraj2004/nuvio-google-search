@@ -45,6 +45,37 @@
     }
   };
 
+  const invokeStorage = (storageArea, method, arg) => {
+    return new Promise((resolve, reject) => {
+      if (!storageArea || typeof storageArea[method] !== 'function') {
+        reject(new Error(`Storage method ${method} unavailable`));
+        return;
+      }
+      let settled = false;
+      const done = (ok, value) => {
+        if (settled) return;
+        settled = true;
+        if (ok) resolve(value);
+        else reject(value);
+      };
+      try {
+        const maybePromise = storageArea[method](arg, (result) => {
+          const err = api.runtime && api.runtime.lastError;
+          if (err) done(false, new Error(err.message || String(err)));
+          else done(true, result);
+        });
+        if (maybePromise && typeof maybePromise.then === 'function') {
+          maybePromise.then(
+            (result) => done(true, result),
+            (err) => done(false, err)
+          );
+        }
+      } catch (e) {
+        done(false, e);
+      }
+    });
+  };
+
   const nuvioBrowser = {
     isFirefox: typeof browser !== 'undefined' && Boolean(browser.runtime && browser.runtime.getURL && browser.runtime.getURL('').startsWith('moz-extension://')),
     isContextValid,
@@ -52,86 +83,90 @@
 
     storage: {
       sync: {
-        get: (keys) => {
-          if (!isContextValid()) {
-            return Promise.resolve({});
-          }
-          if (api.storage && api.storage.sync && typeof api.storage.sync.get === 'function') {
-            return new Promise((resolve) => {
-              try {
-                api.storage.sync.get(keys, (items) => {
-                  if (api.runtime && api.runtime.lastError) {
-                    // Fall back to local storage if sync is unavailable
-                    if (api.storage.local) {
-                      api.storage.local.get(keys, resolve);
-                    } else {
-                      resolve({});
-                    }
-                  } else {
-                    resolve(items || {});
-                  }
-                });
-              } catch (e) {
-                resolve({});
+        get: async (keys) => {
+          if (!isContextValid()) return {};
+          if (api.storage && api.storage.sync) {
+            try {
+              return (await invokeStorage(api.storage.sync, 'get', keys)) || {};
+            } catch (e) {
+              if (api.storage.local) {
+                try {
+                  return (await invokeStorage(api.storage.local, 'get', keys)) || {};
+                } catch (localErr) {
+                  return {};
+                }
               }
-            });
+            }
+          } else if (api.storage && api.storage.local) {
+            try {
+              return (await invokeStorage(api.storage.local, 'get', keys)) || {};
+            } catch (e) {
+              return {};
+            }
           }
-          return Promise.resolve({});
+          return {};
         },
-        set: (items) => {
-          if (!isContextValid()) {
-            return Promise.resolve();
-          }
-          if (api.storage && api.storage.sync && typeof api.storage.sync.set === 'function') {
-            return new Promise((resolve, reject) => {
-              try {
-                api.storage.sync.set(items, () => {
-                  const err = api.runtime && api.runtime.lastError;
-                  if (err) {
-                    if (api.storage.local) {
-                      api.storage.local.set(items, () => resolve());
-                    } else {
-                      reject(new Error(err.message));
-                    }
-                  } else {
-                    resolve();
-                  }
-                });
-              } catch (e) {
-                resolve();
+        set: async (items) => {
+          if (!isContextValid()) return;
+          if (api.storage && api.storage.sync) {
+            try {
+              await invokeStorage(api.storage.sync, 'set', items);
+              return;
+            } catch (e) {
+              if (api.storage.local) {
+                try {
+                  await invokeStorage(api.storage.local, 'set', items);
+                } catch (localErr) {
+                  // Ignore local fallback errors
+                }
               }
-            });
+            }
+          } else if (api.storage && api.storage.local) {
+            try {
+              await invokeStorage(api.storage.local, 'set', items);
+            } catch (e) {
+              // Ignore local fallback errors
+            }
           }
-          return Promise.resolve();
         },
-        remove: (keys) => {
-          if (!isContextValid()) {
-            return Promise.resolve();
+        remove: async (keys) => {
+          if (!isContextValid()) return;
+          if (api.storage && api.storage.sync) {
+            try {
+              await invokeStorage(api.storage.sync, 'remove', keys);
+            } catch (e) {
+              if (api.storage.local) {
+                try {
+                  await invokeStorage(api.storage.local, 'remove', keys);
+                } catch (localErr) {
+                  // Ignore
+                }
+              }
+            }
           }
-          if (api.storage && api.storage.sync && typeof api.storage.sync.remove === 'function') {
-            return promisify(api.storage.sync.remove, api.storage.sync)(keys);
-          }
-          return Promise.resolve();
         }
       },
       local: {
-        get: (keys) => {
-          if (!isContextValid()) {
-            return Promise.resolve({});
+        get: async (keys) => {
+          if (!isContextValid()) return {};
+          if (api.storage && api.storage.local) {
+            try {
+              return (await invokeStorage(api.storage.local, 'get', keys)) || {};
+            } catch (e) {
+              return {};
+            }
           }
-          if (api.storage && api.storage.local && typeof api.storage.local.get === 'function') {
-            return promisify(api.storage.local.get, api.storage.local)(keys);
-          }
-          return Promise.resolve({});
+          return {};
         },
-        set: (items) => {
-          if (!isContextValid()) {
-            return Promise.resolve();
+        set: async (items) => {
+          if (!isContextValid()) return;
+          if (api.storage && api.storage.local) {
+            try {
+              await invokeStorage(api.storage.local, 'set', items);
+            } catch (e) {
+              // Ignore
+            }
           }
-          if (api.storage && api.storage.local && typeof api.storage.local.set === 'function') {
-            return promisify(api.storage.local.set, api.storage.local)(items);
-          }
-          return Promise.resolve();
         }
       }
     },

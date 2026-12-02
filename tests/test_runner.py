@@ -161,7 +161,11 @@ class TestRunner:
                         break
         self.log(war_valid, f"All {total_war_patterns} web_accessible_resources match patterns conform to Chromium spec", war_err)
 
-        google_search = ['https://www.google.com/search*']
+        search_matches = [
+            'https://www.google.com/search*',
+            'https://duckduckgo.com/*',
+            'https://search.brave.com/search*'
+        ]
         nuvio_search = ['https://nuvio-web-enhanced-rho.vercel.app/search*']
         script_matches = {
             filename: entry.get('matches')
@@ -170,9 +174,9 @@ class TestRunner:
             if filename.startswith('content/')
         }
         self.log(
-            script_matches == {'content/google.js': google_search, 'content/nuvio-web.js': nuvio_search}
+            script_matches == {'content/google.js': search_matches, 'content/nuvio-web.js': nuvio_search}
             and len(manifest.get('content_scripts', [])) == 2,
-            "Content scripts are scoped to Google Search and Nuvio Web Enhanced search",
+            "Content scripts are scoped to Google, DuckDuckGo, Brave Search, and Nuvio Web Enhanced search",
             str(script_matches)
         )
         self.log(
@@ -180,14 +184,18 @@ class TestRunner:
             and not manifest.get('host_permissions')
             and not manifest.get('optional_host_permissions')
             and not manifest.get('optional_permissions'),
-            "Only storage and the two static content-script scopes are requested"
+            "Only storage and the static content-script scopes are requested"
         )
         self.log(
             manifest.get('web_accessible_resources') == [{
                 'resources': ['icons/nuvio-provider-32.png'],
-                'matches': ['https://www.google.com/*'],
+                'matches': [
+                    'https://www.google.com/*',
+                    'https://duckduckgo.com/*',
+                    'https://search.brave.com/*'
+                ],
             }],
-            "Only the shortcut icon is exposed to Google Search"
+            "Only the shortcut icon is exposed to supported search engines"
         )
 
         # Verify all referenced files in manifest exist
@@ -326,6 +334,12 @@ class TestRunner:
         );
 
         assert.strictEqual(
+          launcher.buildWebUrl({ title: 'King', contentType: 'movie', imdbId: 'tt28228084', year: 2026 }),
+          'https://nuvio-web-enhanced-rho.vercel.app/search?q=King&imdb=tt28228084&type=movie&year=2026',
+          'Web search URL includes release year when available'
+        );
+
+        assert.strictEqual(
           launcher.buildWebUrl({ title: 'Avatar' }),
           'https://nuvio-web-enhanced-rho.vercel.app/search?q=Avatar',
           'Web search URL with title only'
@@ -355,18 +369,317 @@ class TestRunner:
         else:
             self.log(False, "Direct web launcher unit tests", res.stderr)
 
+        resolver_script = """
+        const fs = require('fs');
+        const vm = require('vm');
+        const assert = require('assert');
+
+        const ctx = {
+          URLSearchParams: URLSearchParams,
+          encodeURIComponent: encodeURIComponent
+        };
+        ctx.window = ctx;
+        ctx.self = ctx;
+
+        const webCode = fs.readFileSync('src/content/nuvio-web.js', 'utf8');
+        vm.runInNewContext(webCode, ctx);
+        const R = ctx.NuvioWebResolver;
+
+        assert.deepStrictEqual(
+          JSON.parse(JSON.stringify(R.parseLaunchParams('?q=King&imdb=tt28228084&type=movie&year=2026'))),
+          { query: 'King', imdbId: 'tt28228084', mediaType: 'movie', year: '2026' }
+        );
+        assert.strictEqual(R.parseLaunchParams('?q=King&imdb=tt28228084evil').imdbId, null);
+        assert.strictEqual(R.normalizeType('series'), 'tv');
+
+        const findPayload = {
+          movie_results: [{ id: 1145110, title: 'King', release_date: '2026-12-24', poster_path: '/king2026.jpg', unexpected: '<script>' }],
+          tv_results: [{ id: 9999, name: 'King', first_air_date: '1978-02-12', poster_path: '/king1978.jpg' }]
+        };
+        const pickedMovie = R.pickTmdbFindMatch(findPayload, 'tt28228084', 'movie');
+        assert.strictEqual(pickedMovie.id, 1145110);
+        assert.strictEqual(pickedMovie.media_type, 'movie');
+        assert.strictEqual(pickedMovie.imdb_id, 'tt28228084');
+        assert.strictEqual(pickedMovie.unexpected, undefined);
+
+        const pickedTv = R.pickTmdbFindMatch(findPayload, 'tt0077038', 'tv');
+        assert.strictEqual(pickedTv.id, 9999);
+        assert.strictEqual(pickedTv.media_type, 'tv');
+
+        const sections = [
+          {
+            id: 'tmdb:movies',
+            title: 'Movies',
+            kind: 'movie',
+            items: [
+              { id: 'tmdb:505', title: 'The King', year: '2019', tmdbMovie: { id: 505 } },
+              { id: 'tmdb:1145110', title: 'King', year: '2026', tmdbMovie: { id: 1145110 } },
+              { id: 'tmdb:202', title: 'King', year: '2004', tmdbMovie: { id: 202 } }
+            ]
+          }
+        ];
+
+        const byTmdb = R.findMatchingSectionItem(sections, {
+          query: 'King',
+          imdbId: 'tt28228084',
+          mediaType: 'movie',
+          year: '2026',
+          tmdbMovie: pickedMovie
+        });
+        assert.strictEqual(byTmdb.item.id, 'tmdb:1145110');
+        assert.strictEqual(byTmdb.index, 1);
+
+        const byTitleYear = R.findMatchingSectionItem(sections, {
+          query: 'King',
+          imdbId: null,
+          mediaType: 'movie',
+          year: '2026',
+          tmdbMovie: null
+        });
+        assert.strictEqual(byTitleYear.item.id, 'tmdb:1145110');
+
+        const ambiguous = R.findMatchingSectionItem(sections, {
+          query: 'King',
+          imdbId: null,
+          mediaType: 'movie',
+          year: '',
+          tmdbMovie: null
+        });
+        assert.strictEqual(ambiguous, null);
+
+        console.log('ALL_RESOLVER_TESTS_OK');
+        """
+        res2 = subprocess.run(['node', '-e', resolver_script], capture_output=True, text=True)
+        if res2.returncode == 0 and 'ALL_RESOLVER_TESTS_OK' in res2.stdout:
+            self.log(True, "Nuvio Web resolver identifies exact IMDb/TMDB, year, and type matches safely")
+        else:
+            self.log(False, "Nuvio Web resolver unit tests", res2.stderr)
+
+        unsafe_sinks = []
+        unsafe_re = re.compile(r'\b(innerHTML|outerHTML|insertAdjacentHTML|eval\s*\(|new\s+Function\s*\(|document\.write\s*\()')
+        for r, _, fs in os.walk(SRC_DIR):
+            for f in fs:
+                if f.endswith('.js'):
+                    p = os.path.join(r, f)
+                    with open(p, 'r', encoding='utf-8') as fp:
+                        content = fp.read()
+                    if unsafe_re.search(content):
+                        unsafe_sinks.append(os.path.relpath(p, ROOT_DIR))
+        self.log(len(unsafe_sinks) == 0, "Zero unsafe DOM/eval sinks across all src/ JavaScript files", ", ".join(unsafe_sinks))
+
+        polyfill_script = """
+        const fs = require('fs');
+        const vm = require('vm');
+        const assert = require('assert');
+
+        const polyfillCode = fs.readFileSync('src/utils/browser-polyfill.js', 'utf8');
+
+        (async () => {
+          // 1. Firefox Promise-based browser.storage.sync failure falls back to local cleanly
+          const ffCtx = {
+            browser: {
+              runtime: { id: 'nuvio-google-search@nuvio.tv', getURL: (p) => 'moz-extension://test/' + p },
+              storage: {
+                sync: {
+                  get: () => Promise.reject(new Error('Sync disabled')),
+                  set: () => Promise.reject(new Error('Sync disabled'))
+                },
+                local: {
+                  get: async () => ({ autoSearchWeb: false }),
+                  set: async () => undefined
+                }
+              }
+            }
+          };
+          ffCtx.window = ffCtx;
+          ffCtx.self = ffCtx;
+          vm.runInNewContext(polyfillCode, ffCtx);
+          assert.strictEqual(ffCtx.nuvioBrowser.isFirefox, true);
+          const ffData = await ffCtx.nuvioBrowser.storage.sync.get({ autoSearchWeb: true });
+          assert.strictEqual(ffData.autoSearchWeb, false);
+
+          // 2. Chromium callback + lastError falls back to local cleanly
+          const crCtx = {
+            chrome: {
+              runtime: { id: 'abcdef', lastError: null, getURL: (p) => 'chrome-extension://abcdef/' + p },
+              storage: {
+                sync: {
+                  get: (_k, cb) => { crCtx.chrome.runtime.lastError = { message: 'Quota' }; cb(); }
+                },
+                local: {
+                  get: (_k, cb) => { crCtx.chrome.runtime.lastError = null; cb({ enableFabFallback: false }); }
+                }
+              }
+            }
+          };
+          crCtx.window = crCtx;
+          crCtx.self = crCtx;
+          vm.runInNewContext(polyfillCode, crCtx);
+          assert.strictEqual(crCtx.nuvioBrowser.isFirefox, false);
+          const crData = await crCtx.nuvioBrowser.storage.sync.get({ enableFabFallback: true });
+          assert.strictEqual(crData.enableFabFallback, false);
+
+          console.log('ALL_POLYFILL_TESTS_OK');
+        })().catch((e) => { console.error(e); process.exit(1); });
+        """
+        res_pf = subprocess.run(['node', '-e', polyfill_script], capture_output=True, text=True)
+        if res_pf.returncode == 0 and 'ALL_POLYFILL_TESTS_OK' in res_pf.stdout:
+            self.log(True, "Firefox Promise and Chromium callback storage polyfills fall back cleanly")
+        else:
+            self.log(False, "Browser polyfill cross-engine tests", res_pf.stderr)
+
+        extractor_script = """
+        const fs = require('fs');
+        const vm = require('vm');
+        const assert = require('assert');
+
+        const ctx = {
+          URL: URL,
+          URLSearchParams: URLSearchParams
+        };
+        ctx.window = ctx;
+        ctx.self = ctx;
+
+        const searchCode = fs.readFileSync('src/content/google.js', 'utf8');
+        vm.runInNewContext(searchCode, ctx);
+        const E = ctx.NuvioSearchExtractor;
+
+        // 1. Search engine URL routing
+        assert.strictEqual(E.getSearchEngine({ hostname: 'www.google.com', pathname: '/search', search: '?q=king' }), 'google');
+        assert.strictEqual(E.getSearchEngine({ hostname: 'search.brave.com', pathname: '/search', search: '?q=king' }), 'brave');
+        assert.strictEqual(E.getSearchEngine({ hostname: 'duckduckgo.com', pathname: '/', search: '?q=king' }), 'duckduckgo');
+        assert.strictEqual(E.getSearchEngine({ hostname: 'duckduckgo.com', pathname: '/', search: '' }), null);
+
+        // 2. Strict IMDb URL validation
+        assert.strictEqual(E.extractImdbIdFromHref('https://www.imdb.com/title/tt28228084/'), 'tt28228084');
+        assert.strictEqual(E.extractImdbIdFromHref('/url?q=https://m.imdb.com/title/tt1375666/&sa=U', 'https://www.google.com'), 'tt1375666');
+        assert.strictEqual(E.extractImdbIdFromHref('https://notimdb.com/title/tt28228084/'), null);
+        assert.strictEqual(E.extractImdbIdFromHref('https://www.imdb.com/name/nm0000138/'), null);
+
+        function makeEl({ text = '', attrs = {}, children = {}, parent = null } = {}) {
+          const el = {
+            textContent: text,
+            value: attrs.value || '',
+            href: attrs.href || '',
+            parentElement: parent,
+            getAttribute: (k) => (k in attrs ? attrs[k] : null),
+            closest: (sel) => {
+              let cur = el;
+              while (cur) {
+                if (sel.split(',').some((s) => cur._matches && cur._matches.includes(s.trim()))) return cur;
+                cur = cur.parentElement;
+              }
+              return null;
+            },
+            querySelector: (sel) => {
+              for (const part of sel.split(',')) {
+                const k = part.trim();
+                if (children[k]) return Array.isArray(children[k]) ? children[k][0] : children[k];
+              }
+              return null;
+            },
+            querySelectorAll: (sel) => {
+              const out = [];
+              for (const part of sel.split(',')) {
+                const k = part.trim();
+                if (children[k]) out.push(...(Array.isArray(children[k]) ? children[k] : [children[k]]));
+              }
+              return out;
+            }
+          };
+          return el;
+        }
+
+        // 3. Brave Search infobox movie & non-media rejection
+        const braveImdb = makeEl({ text: '8.8/10 IMDb', attrs: { href: 'https://www.imdb.com/title/tt1375666/' } });
+        const braveInfobox = makeEl({
+          text: 'Inception 2010 film directed by Christopher Nolan Cast Watch Trailer 8.8/10 IMDb',
+          children: {
+            'header .t-tertiary': makeEl({ text: '2010 film directed by Christopher Nolan' }),
+            '.infobox-header-title a': makeEl({ text: 'Inception' }),
+            "a[href*='imdb.com/title/tt']": [braveImdb]
+          }
+        });
+        const braveMovieDoc = makeEl({ children: { '#infobox': braveInfobox, "a[href*='imdb.com/title/tt']": [braveImdb] } });
+        assert.deepStrictEqual(
+          JSON.parse(JSON.stringify(E.extractBraveMetadata(braveMovieDoc, 'https://search.brave.com'))),
+          { title: 'Inception', year: 2010, contentType: 'movie', imdbId: 'tt1375666' }
+        );
+
+        const bravePythonBox = makeEl({
+          text: 'Python general-purpose programming language python.org Wikipedia',
+          children: {
+            'header .t-tertiary': makeEl({ text: 'general-purpose programming language' }),
+            '.infobox-header-title a': makeEl({ text: 'Python' })
+          }
+        });
+        assert.strictEqual(E.extractBraveMetadata(makeEl({ children: { '#infobox': bravePythonBox } }), 'https://search.brave.com'), null);
+
+        // 4. DuckDuckGo sidebar TV series & non-media rejection
+        const ddgImdb = makeEl({ text: 'IMDb', attrs: { href: 'https://www.imdb.com/title/tt1196946' } });
+        const ddgSidebar = makeEl({
+          text: 'The Mentalist American crime drama television series Release date 2008 Seasons 7 IMDb',
+          children: {
+            'h2': makeEl({ text: 'The Mentalist' }),
+            'h2 + p': makeEl({ text: 'American crime drama television series' }),
+            "[data-testid='about-infobox']": makeEl({ text: 'Release date September 23, 2008 No. of seasons 7' }),
+            "a[href*='imdb.com/title/tt']": [ddgImdb]
+          }
+        });
+        ddgSidebar._matches = ["[data-testid='sidebar']"];
+        const ddgAbout = makeEl({ parent: ddgSidebar });
+        const ddgDoc = makeEl({
+          children: {
+            "[data-testid='about-redesign']": ddgAbout,
+            "a[href*='imdb.com/title/tt']": [ddgImdb]
+          }
+        });
+        assert.deepStrictEqual(
+          JSON.parse(JSON.stringify(E.extractDuckDuckGoMetadata(ddgDoc, 'https://duckduckgo.com'))),
+          { title: 'The Mentalist', year: 2008, contentType: 'series', imdbId: 'tt1196946' }
+        );
+
+        const ddgNonMedia = makeEl({
+          text: 'Python High-level programming language',
+          children: { 'h2': makeEl({ text: 'Python' }), 'h2 + p': makeEl({ text: 'Programming language' }) }
+        });
+        assert.strictEqual(E.extractDuckDuckGoMetadata(makeEl({ children: { "[data-testid='about-redesign']": ddgNonMedia } }), 'https://duckduckgo.com'), null);
+
+        console.log('ALL_EXTRACTOR_TESTS_OK');
+        """
+        res_ext = subprocess.run(['node', '-e', extractor_script], capture_output=True, text=True)
+        if res_ext.returncode == 0 and 'ALL_EXTRACTOR_TESTS_OK' in res_ext.stdout:
+            self.log(True, "Google, Brave Search, and DuckDuckGo extractors resolve media safely without false positives")
+        else:
+            self.log(False, "Multi-engine extractor unit tests", res_ext.stderr)
+
     # --------------------------------------------------------------------------
     # 5. Build Automation & Release Archives
     # --------------------------------------------------------------------------
     def test_build_and_zip_archives(self):
         print("\n--- 5. Build Automation & Release Archives ---")
+        with open(os.path.join(SRC_DIR, 'manifest.json'), 'r', encoding='utf-8') as f:
+            version = json.load(f).get('version', '1.1.0')
+
         build_script = os.path.join(ROOT_DIR, 'scripts', 'build.py')
         res = subprocess.run([sys.executable, build_script], capture_output=True, text=True)
         self.log(res.returncode == 0, "scripts/build.py executes with exit code 0", res.stderr)
 
+        ff_manifest_path = os.path.join(ROOT_DIR, 'dist', 'firefox', 'manifest.json')
+        try:
+            with open(ff_manifest_path, 'r', encoding='utf-8') as f:
+                ff_manifest = json.load(f)
+            gecko = ff_manifest.get('browser_specific_settings', {}).get('gecko', {})
+            self.log(
+                bool(gecko.get('id')) and gecko.get('strict_min_version') == '109.0',
+                "Firefox dist manifest includes valid browser_specific_settings.gecko"
+            )
+        except Exception as e:
+            self.log(False, "Firefox dist manifest validation", str(e))
+
         for arch_name, expected_subfolder in [
-            ('nuvio-google-search-chromium-v1.0.0.zip', 'nuvio-google-search-chromium-v1.0.0'),
-            ('nuvio-google-search-firefox-v1.0.0.zip', 'nuvio-google-search-firefox-v1.0.0')
+            (f'nuvio-google-search-chromium-v{version}.zip', f'nuvio-google-search-chromium-v{version}'),
+            (f'nuvio-google-search-firefox-v{version}.zip', f'nuvio-google-search-firefox-v{version}')
         ]:
             zip_path = os.path.join(EXTENSIONS_DIR, arch_name)
             if not os.path.exists(zip_path):

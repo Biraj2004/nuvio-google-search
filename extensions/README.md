@@ -6,17 +6,17 @@ This directory contains production-ready, release-packaged distributions of the 
 
 | Archive | Target Browsers | Manifest Format | Internal Folder |
 | :--- | :--- | :--- | :--- |
-| `nuvio-google-search-chromium-v1.0.0.zip` | Chrome, Brave, Opera, Microsoft Edge, Vivaldi | Manifest V3 | `nuvio-google-search-chromium-v1.0.0/` |
-| `nuvio-google-search-firefox-v1.0.0.zip` | Mozilla Firefox (desktop) | Manifest V3 (Gecko MV3) | `nuvio-google-search-firefox-v1.0.0/` |
+| `nuvio-google-search-chromium-v1.1.0.zip` | Chrome, Brave, Opera, Microsoft Edge, Vivaldi | Manifest V3 | `nuvio-google-search-chromium-v1.1.0/` |
+| `nuvio-google-search-firefox-v1.1.0.zip` | Mozilla Firefox (desktop) | Manifest V3 (Gecko MV3) | `nuvio-google-search-firefox-v1.1.0/` |
 
-Both packages use HTTPS for Google Search on `www.google.com` and for search on `nuvio-web-enhanced-rho.vercel.app`.
+Both packages use HTTPS for search pages on `www.google.com`, `duckduckgo.com`, and `search.brave.com`, and for search on `nuvio-web-enhanced-rho.vercel.app`.
 
 ## Subfolder Structure
 
 Each archive is packaged with a top-level release directory to ensure clean extraction:
 ```
-nuvio-google-search-chromium-v1.0.0.zip
-└── nuvio-google-search-chromium-v1.0.0/
+nuvio-google-search-chromium-v1.1.0.zip
+└── nuvio-google-search-chromium-v1.1.0/
     ├── manifest.json
     ├── content/
     │   ├── google.js
@@ -51,20 +51,21 @@ nuvio-google-search-chromium-v1.0.0.zip
 ## How to Install
 
 ### Chromium Browsers (Google Chrome, Brave, Opera, Edge, Vivaldi)
-1. Download and extract `nuvio-google-search-chromium-v1.0.0.zip`.
+1. Download and extract `nuvio-google-search-chromium-v1.1.0.zip`.
 2. Open your browser extensions manager:
    - Chrome: `chrome://extensions/`
    - Brave: `brave://extensions/`
    - Edge: `edge://extensions/`
    - Opera: `opera://extensions/`
 3. Enable **Developer mode** (top-right toggle).
-4. Click **Load unpacked** and select the extracted `nuvio-google-search-chromium-v1.0.0` folder.
+4. Click **Load unpacked** and select the extracted `nuvio-google-search-chromium-v1.1.0` folder.
+5. For Opera / Opera GX, also enable **Allow access to search page results** on the extension card.
 
 ### Mozilla Firefox
-1. Download and extract `nuvio-google-search-firefox-v1.0.0.zip`.
+1. Download and extract `nuvio-google-search-firefox-v1.1.0.zip`.
 2. Open Firefox and navigate to `about:debugging#/runtime/this-firefox`.
 3. Click **Load Temporary Add-on...**
-4. Select `manifest.json` located inside the extracted `nuvio-google-search-firefox-v1.0.0` folder.
+4. Select `manifest.json` located inside the extracted `nuvio-google-search-firefox-v1.1.0` folder.
 
 ## Build Automation
 

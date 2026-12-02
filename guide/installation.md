@@ -3,10 +3,10 @@
 ## Pre-Built Release Archives
 
 If you prefer not to build from source, pre-compiled release packages are provided directly in the [`extensions/`](../extensions/) directory:
-- `nuvio-google-search-chromium-v1.0.0.zip` (for Chrome, Brave, Edge, Opera, Vivaldi)
-- `nuvio-google-search-firefox-v1.0.0.zip` (for Mozilla Firefox)
+- `nuvio-google-search-chromium-v1.1.0.zip` (for Chrome, Brave, Edge, Opera, Vivaldi)
+- `nuvio-google-search-firefox-v1.1.0.zip` (for Mozilla Firefox)
 
-Each archive contains an internal release directory (e.g. `nuvio-google-search-chromium-v1.0.0/`) with all extension files ready to extract and load.
+Each archive contains an internal release directory (e.g. `nuvio-google-search-chromium-v1.1.0/`) with all extension files ready to extract and load.
 
 ---
 
@@ -78,6 +78,7 @@ This creates:
 2. Toggle on **Developer mode** in the top-right corner.
 3. Click **Load unpacked**.
 4. Select the `dist/chromium` folder.
+5. Enable **Allow access to search page results** on the extension card so Opera permits content scripts on Google, DuckDuckGo, and Brave Search.
 
 ---
 
@@ -99,7 +100,7 @@ Replace the files in your extracted extension folder with the new package, or re
 
 ## Verifying the Installation
 
-1. Search for a known movie or show on [Google Search](https://www.google.com/), such as **The Mentalist**.
+1. Search for a known movie or show on [Google Search](https://www.google.com/), [DuckDuckGo](https://duckduckgo.com/), or [Brave Search](https://search.brave.com/), such as **The Mentalist** or **King**.
 2. Look for **Watch on Nuvio** near the lower corner. Narrow or short windows show the Nuvio icon.
-3. Select the shortcut. It opens the title search on `https://nuvio-web-enhanced-rho.vercel.app/` in a new tab.
-4. If the shortcut or auto-search is missing, check that site access for `www.google.com` and `nuvio-web-enhanced-rho.vercel.app` is allowed in the extension details.
+3. Select the shortcut. It opens `https://nuvio-web-enhanced-rho.vercel.app/` in a new tab and automatically opens the exact title modal.
+4. If the shortcut or auto-search is missing, check that site access for `www.google.com`, `duckduckgo.com`, `search.brave.com`, and `nuvio-web-enhanced-rho.vercel.app` is allowed in the extension details (and **Allow access to search page results** in Opera).

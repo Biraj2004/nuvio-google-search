@@ -28,8 +28,8 @@ nuvio-google-search/
 │   └── logo.svg                    # Vector master logo
 ├── extensions/                     # Pre-packaged release archives
 │   ├── README.md                   # Archive manifest and instructions
-│   ├── nuvio-google-search-chromium-v1.0.0.zip
-│   └── nuvio-google-search-firefox-v1.0.0.zip
+│   ├── nuvio-google-search-chromium-v1.1.0.zip
+│   └── nuvio-google-search-firefox-v1.1.0.zip
 ├── guide/                          # Comprehensive technical guides
 │   ├── architecture.md             # System design and component data flow
 │   ├── configuration.md            # Storage schema and option keys
@@ -81,15 +81,15 @@ nuvio-google-search/
 ## Direct Web Launch Mechanics
 
 When a user clicks "Watch" or "Watch on Nuvio":
-1. **Metadata Resolution**: Scrapes title, release year, media type (`movie` vs `series`), and IMDb ID (`tt\d+`).
-2. **Direct Web Navigation**: Immediately constructs the targeted search URL for `https://nuvio-web-enhanced-rho.vercel.app/` (`/search?q=<title>&imdb=<id>&type=<type>`) and opens it in a new tab.
-3. **Companion Auto-Search**: On `nuvio-web-enhanced-rho.vercel.app`, the companion content script automatically populates the search input and dispatches synthetic React-compatible change and input events to display streaming options instantly.
+1. **Metadata Resolution**: Scrapes title, release year, media type (`movie` vs `series`), and verified IMDb ID (`tt\d+`) across Google Search, DuckDuckGo, and Brave Search.
+2. **Direct Web Navigation**: Immediately constructs the targeted search URL for `https://nuvio-web-enhanced-rho.vercel.app/` (`/search?q=<title>&imdb=<id>&type=<type>&year=<year>`) and opens it in a new tab.
+3. **Companion Auto-Search & Exact Detail Open**: On `nuvio-web-enhanced-rho.vercel.app`, the companion content script automatically populates the search input, resolves the exact match via IMDb/TMDB (or year + type fallback), and opens the exact detail modal.
 4. **Zero Friction**: No Windows desktop app protocol schemes (`nuvio://`), no detection timeouts, and no in-page permission popups.
 
 ## Manifest Site Access
 
-- Keep static content-script matches limited to HTTPS search pages on `www.google.com` and `nuvio-web-enhanced-rho.vercel.app`.
-- Keep the API permissions limited to `storage`. The only web-accessible asset is `icons/nuvio-provider-32.png` on `www.google.com`.
+- Keep static content-script matches limited to HTTPS search pages on `www.google.com`, `duckduckgo.com`, `search.brave.com`, and `nuvio-web-enhanced-rho.vercel.app`.
+- Keep the API permissions limited to `storage`. The only web-accessible asset is `icons/nuvio-provider-32.png` on those search engine origins.
 
 ## Google Search DOM Strategy
 

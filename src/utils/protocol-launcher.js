@@ -10,7 +10,7 @@
     /**
      * Build the Nuvio Web URL for the given media item.
      *
-     * @param {Object} media - { title, contentType, imdbId }
+     * @param {Object} media - { title, year, contentType, imdbId }
      * @returns {string} Web URL
      */
     buildWebUrl(media) {
@@ -24,6 +24,9 @@
       }
       if (media.contentType) {
         params.set('type', media.contentType);
+      }
+      if (media.year) {
+        params.set('year', String(media.year));
       }
 
       return `https://nuvio-web-enhanced-rho.vercel.app/search?${params.toString()}`;

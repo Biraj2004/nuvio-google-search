@@ -44,12 +44,12 @@ This document records the architectural and design decisions made for the Nuvio 
 
 ---
 
-### ADR-005: Companion Script for Web Client Auto-Search
+### ADR-005: Companion Script for Web Client Auto-Search & Exact Detail Resolution
 
 - **Status**: Accepted
-- **Context**: Navigating directly to `https://nuvio-web-enhanced-rho.vercel.app/` should take the user straight to the movie or show results, rather than dropping them on an empty search bar.
-- **Decision**: Include a lightweight content script targeting `https://nuvio-web-enhanced-rho.vercel.app/search*` that reads query parameters (`?q=...`), sets `sessionStorage.lastSearchQuery`, and simulates synthetic input events on the search bar to trigger automatic search results.
-- **Consequences**: Seamless end-to-end user experience across both desktop and web paths.
+- **Context**: Navigating directly to `https://nuvio-web-enhanced-rho.vercel.app/` should open the exact movie or series detail modal rather than stopping on ambiguous search results. Nuvio Web has no `/detail` URL route and renders `MovieDetails` as a modal on `/search` driven by React state and `sessionStorage`.
+- **Decision**: Scope `content/nuvio-web.js` to `https://nuvio-web-enhanced-rho.vercel.app/search*` to read launch parameters (`q`, `imdb`, `type`, `year`), resolve `imdb` via TMDB `/find/{imdbId}` (with `title + year + type` fallback), click the matching card in `/search` (or preload `sessionStorage.lastOpenedMovie` once if absent from top cards), and guard against re-opening on refresh.
+- **Consequences**: One-click direct detail opening across ambiguous titles while staying strictly within `/search` and zero host permissions.
 
 ---
 

@@ -31,9 +31,13 @@ To ensure zero dependency on external node modules while remaining 100% complian
 
 ### 3. Site Access
 
-- `https://www.google.com/search*` loads the Google Search integration. The script handles the `/search` route.
+- `https://www.google.com/search*` loads the Google Search integration.
+- `https://duckduckgo.com/*` loads the DuckDuckGo integration when a `?q=` query is active.
+- `https://search.brave.com/search*` loads the Brave Search integration.
 - `https://nuvio-web-enhanced-rho.vercel.app/search*` loads the companion script on the enhanced site’s search route.
-- `https://www.google.com/*` in `web_accessible_resources` allows Google Search to display the shortcut icon. Browsers match the requesting origin for this asset.
+- `https://www.google.com/*`, `https://duckduckgo.com/*`, and `https://search.brave.com/*` in `web_accessible_resources` allow those search pages to display the shortcut icon.
 - The content-script matches supply the extension’s site access. The only API permission is `storage`.
+- In **Opera / Opera GX**, ensure **Allow access to search page results** is enabled on `opera://extensions/` so Opera does not suppress search-engine content scripts.
+- In **Mozilla Firefox**, `browser_polyfill.js` handles Promise-based `browser.storage.sync` with automatic `storage.local` fallback when Sync is unavailable, and `nuvio-web.js` falls back cleanly across `fetch` and `content.fetch`.
 
 Google announced that it would redirect country-domain traffic to `google.com`. Where a regional URL still serves search results directly, use `https://www.google.com/` to get the shortcut. [Google’s Search domain update](https://blog.google/products-and-platforms/products/search/country-code-top-level-domains/)

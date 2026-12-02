@@ -28,12 +28,24 @@ The media is classified as `series` if:
 Otherwise, it defaults to `movie`.
 
 #### IMDb Identification
-If an IMDb link is present anywhere within the SERP or Knowledge Panel:
+Verified `imdb.com/title/tt...` links inside the Knowledge Panel / Infobox are preferred before organic SERP links, rejecting non-`imdb.com` domains and `/name/nm...` person links:
 ```javascript
-const imdbLink = document.querySelector("a[href*='imdb.com/title/tt'], a[href*='m.imdb.com/title/tt']");
-const imdbId = imdbLink?.href.match(/title\/(tt\d+)/i)?.[1];
+const imdbLink = document.querySelector("a[href*='imdb.com/title/tt']");
+// Validated via extractImdbIdFromHref() against imdb.com hostname and /title/tt... path
 ```
-This enables exact, 1:1 content resolution when constructing `https://nuvio-web-enhanced-rho.vercel.app/search?q={title}&imdb={imdbId}&type={contentType}`.
+This enables exact, 1:1 content resolution when constructing `https://nuvio-web-enhanced-rho.vercel.app/search?q={title}&imdb={imdbId}&type={contentType}&year={year}`.
+
+## Brave Search & DuckDuckGo Selectors
+
+- **Brave Search (`https://search.brave.com/search*`)**:
+  - Container: `#infobox` / `#infobox-snippet`
+  - Title: `.infobox-header-title a`, `.infobox-header-title`, or `header .desktop-heading-h3`
+  - Subtitle: `header .t-tertiary`
+  - Guarded to activate only when `#infobox` contains a verified `/title/tt...` IMDb link, film/series subtitle terms, or media action tabs (`Cast` + `Watch`/`Trailer`/`Seasons`/`Episodes`).
+- **DuckDuckGo (`https://duckduckgo.com/*` with `?q=`)**:
+  - Container: `[data-testid='about-redesign']`, `[data-testid='about-pole-redesign']`, `[data-testid='about-infobox']`, or `.module--about` (scoped up to `[data-testid='sidebar']` / card container)
+  - Title & Subtitle: `h2` / `.module__title` and `h2 + p` / `header p`
+  - Guarded to activate only when the panel contains a verified `/title/tt...` IMDb link, film/series subtitle terms, or media infobox labels (`Directed by`, `Running time`, `Box office`, `No. of seasons`, `Original network`, `Where To Watch`).
 
 ## Mutation Observer & Dynamic SPA Navigations
 
