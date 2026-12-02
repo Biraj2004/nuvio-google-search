@@ -161,6 +161,35 @@ class TestRunner:
                         break
         self.log(war_valid, f"All {total_war_patterns} web_accessible_resources match patterns conform to Chromium spec", war_err)
 
+        google_search = ['https://www.google.com/search*']
+        nuvio_search = ['https://nuvio-web-enhanced-rho.vercel.app/search*']
+        script_matches = {
+            filename: entry.get('matches')
+            for entry in manifest.get('content_scripts', [])
+            for filename in entry.get('js', [])
+            if filename.startswith('content/')
+        }
+        self.log(
+            script_matches == {'content/google.js': google_search, 'content/nuvio-web.js': nuvio_search}
+            and len(manifest.get('content_scripts', [])) == 2,
+            "Content scripts are scoped to Google Search and Nuvio Web Enhanced search",
+            str(script_matches)
+        )
+        self.log(
+            manifest.get('permissions') == ['storage']
+            and not manifest.get('host_permissions')
+            and not manifest.get('optional_host_permissions')
+            and not manifest.get('optional_permissions'),
+            "Only storage and the two static content-script scopes are requested"
+        )
+        self.log(
+            manifest.get('web_accessible_resources') == [{
+                'resources': ['icons/nuvio-provider-32.png'],
+                'matches': ['https://www.google.com/*'],
+            }],
+            "Only the shortcut icon is exposed to Google Search"
+        )
+
         # Verify all referenced files in manifest exist
         files_exist = True
         missing_file = ""
@@ -273,7 +302,7 @@ class TestRunner:
           encodeURIComponent: encodeURIComponent,
           open: (url) => { openedUrl = url; },
           NuvioStorage: {
-            getSettings: async () => ({ webBaseUrl: 'https://nuvio-web.vercel.app/' })
+            getSettings: async () => ({ webBaseUrl: 'https://example.com/' })
           }
         };
         winLauncher.window = winLauncher;
@@ -286,20 +315,25 @@ class TestRunner:
         // Test URL construction
         assert.strictEqual(
           launcher.buildWebUrl({ title: 'The Mentalist', contentType: 'series', imdbId: 'tt1196946' }),
-          'https://nuvio-web.vercel.app/search?q=The+Mentalist&imdb=tt1196946&type=series',
+          'https://nuvio-web-enhanced-rho.vercel.app/search?q=The+Mentalist&imdb=tt1196946&type=series',
           'Web search URL with IMDb ID and series type'
         );
 
         assert.strictEqual(
           launcher.buildWebUrl({ title: 'Inception', contentType: 'movie', imdbId: 'tt1375666' }),
-          'https://nuvio-web.vercel.app/search?q=Inception&imdb=tt1375666&type=movie',
+          'https://nuvio-web-enhanced-rho.vercel.app/search?q=Inception&imdb=tt1375666&type=movie',
           'Web search URL with IMDb ID and movie type'
         );
 
         assert.strictEqual(
           launcher.buildWebUrl({ title: 'Avatar' }),
-          'https://nuvio-web.vercel.app/search?q=Avatar',
+          'https://nuvio-web-enhanced-rho.vercel.app/search?q=Avatar',
           'Web search URL with title only'
+        );
+        assert.strictEqual(
+          launcher.buildWebUrl({ title: 'Avatar' }, 'https://example.com/'),
+          'https://nuvio-web-enhanced-rho.vercel.app/search?q=Avatar',
+          'A legacy custom URL cannot override the fixed host'
         );
 
         // Test direct launch without desktop protocol or popup
@@ -307,7 +341,7 @@ class TestRunner:
           await launcher.launch({ title: 'The Mentalist', contentType: 'series', imdbId: 'tt1196946' });
           assert.strictEqual(
             openedUrl,
-            'https://nuvio-web.vercel.app/search?q=The+Mentalist&imdb=tt1196946&type=series',
+            'https://nuvio-web-enhanced-rho.vercel.app/search?q=The+Mentalist&imdb=tt1196946&type=series',
             'Direct launch opens web client URL directly'
           );
           console.log('ALL_LAUNCHER_TESTS_OK');

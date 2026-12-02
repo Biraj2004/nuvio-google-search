@@ -4,31 +4,11 @@
 
 Google Search serves rich entity cards (Knowledge Panels) for films, television series, and broadcast programs. These cards do not use standard semantic class names, as Google employs randomized hash classes (e.g. `.wDYxhc`, `.qrShPb`) that rotate between builds. Instead, Google relies on stable semantic attributes known as `data-attrid`.
 
-## Target Selectors
+## Knowledge Panel Detection
 
-### 1. Watch Providers & Media Actions Containers
-Google clusters streaming availability under these containers:
+The extension checks for the film, TV, or broadcast program `data-attrid` prefix. It mounts a fixed link directly on the document body, outside Google’s Watch row. A debounced observer updates the link or removes it when the current result changes.
 
-```css
-/* Movies / Films */
-div[data-attrid="kc:/film/film:media_actions_wholepage"]
-
-/* Television Series / Shows */
-div[data-attrid="kc:/tv/tv_program:media_actions_wholepage"]
-
-/* Broadcast Programs */
-div[data-attrid="kc:/broadcast/broadcast_program:media_actions_wholepage"]
-
-/* Generic Media Action Containers */
-div[data-attrid*="media_actions_wholepage"]
-```
-
-Inside these containers, Google renders a `div[role="list"]`, carousel, or linear sequence of provider items. The extension prepends the Nuvio provider card directly to the top of this list. It strictly isolates injection to this list, leaving the header button row (`[role="group"]` containing Stremio, "Already watched", and "Want to watch") completely untouched.
-
-### 2. Floating Action Fallback
-When a Knowledge Panel is present but Google does not offer a "Where to watch" provider list in the user's geographic region, the extension surfaces a subtle Floating Action Button (FAB) at the bottom-right of the viewport.
-
-### 3. Entity Metadata Selectors
+## Entity Metadata Selectors
 
 #### Title Extraction
 The title is resolved in priority order:

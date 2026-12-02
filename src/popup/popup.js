@@ -1,10 +1,10 @@
 /**
  * Popup Menu Controller for Nuvio for Google Search.
  */
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', () => {
   const btnOpenWeb = document.getElementById('btn-open-web');
   const btnOptions = document.getElementById('btn-open-options');
-  const targetWebUrl = document.getElementById('target-web-url');
+  const webLink = document.getElementById('nuvio-web-link');
   const versionEl = document.getElementById('extension-version');
 
   // Display version
@@ -12,17 +12,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     versionEl.textContent = `v${window.nuvioBrowser.raw.runtime.getManifest().version}`;
   }
 
-  // Load current webBaseUrl
-  const settings = await window.NuvioStorage.getSettings();
-  const webUrl = settings.webBaseUrl || 'https://nuvio-web.vercel.app/';
-  if (targetWebUrl) {
-    targetWebUrl.textContent = webUrl;
-  }
-
   // Open Web Client button
-  if (btnOpenWeb) {
+  if (btnOpenWeb && webLink) {
     btnOpenWeb.addEventListener('click', () => {
-      window.open(webUrl, '_blank', 'noopener,noreferrer');
+      window.open(webLink.href, '_blank', 'noopener,noreferrer');
     });
   }
 

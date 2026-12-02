@@ -6,27 +6,17 @@ All user preferences are persisted using the browser's synchronized storage API 
 
 | Key | Type | Default Value | Description |
 | :--- | :--- | :--- | :--- |
-| `webBaseUrl` | `string` | `'https://nuvio-web.vercel.app/'` | Nuvio Web streaming application endpoint. |
-| `enableFabFallback` | `boolean` | `true` | Render floating action button if Google omits provider panel. |
-| `autoSearchWeb` | `boolean` | `true` | Injects companion script to trigger search on Nuvio Web. |
+| `enableFabFallback` | `boolean` | `true` | Show the floating shortcut on movie and TV Knowledge Panels. |
+| `autoSearchWeb` | `boolean` | `true` | Automatically runs the title search on Nuvio Web. |
 
 ---
 
 ## Direct Web Launch Behavior
 
-When clicking "Watch on Nuvio" or "Watch" in Google Search, the extension immediately:
+The destination is fixed to `https://nuvio-web-enhanced-rho.vercel.app/`.
+
+When clicking the Nuvio shortcut in Google Search, the extension:
 1. Gathers the entity title, release year, content type (movie or series), and IMDb ID.
-2. Formats the search URL targeting `https://nuvio-web.vercel.app/search?q={title}&imdb={imdbId}&type={type}`.
+2. Formats the search URL targeting `https://nuvio-web-enhanced-rho.vercel.app/search?q={title}&imdb={imdbId}&type={type}`.
 3. Opens the URL in a new browser tab with zero prompts, zero native protocol handlers, and zero desktop app dependencies.
-4. The companion script on `nuvio-web.vercel.app` automatically populates the search query and renders streaming results.
-
----
-
-## Advanced Customization
-
-### Self-Hosted Web Client
-If you host an instance of Nuvio Web (via Docker or Vercel), update the `webBaseUrl` in the Options page:
-```
-https://my-nuvio-web.internal.domain/
-```
-The extension will route all searches to your custom instance and auto-populate titles.
+4. With Auto-Search enabled, the companion script populates the query on the enhanced Nuvio site.

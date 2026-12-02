@@ -54,7 +54,6 @@ This creates:
 2. Enable **Developer mode** in the top-right corner.
 3. Click **Load unpacked**.
 4. Select the `dist/chromium` folder.
-5. In Brave Shields settings, ensure custom protocols are allowed when prompted.
 
 ---
 
@@ -91,15 +90,16 @@ This creates:
 2. Click **Load Temporary Add-on...**
 3. Navigate to the `dist/firefox` directory and select `manifest.json`.
 4. The extension will load and remain active for your browsing session.
-   *(For permanent installation in Firefox Developer Edition or Nightly, the extension can be signed or loaded via `xpinstall.signatures.required: false`).*
 
 ---
 
+## Updating an Existing Installation
+
+Replace the files in your extracted extension folder with the new package, or rebuild if you loaded from `dist/`. Use **Reload** for the existing extension in your browser’s extensions manager, then refresh any Google Search tabs you already had open.
+
 ## Verifying the Installation
 
-1. Open Google Search with a movie or series query (for example, "Example Movie" or "Sample Series").
-2. Look at the Knowledge Panel on the right or the "Where to watch" section.
-3. You will see **Nuvio** listed as a streaming provider with a direct "Watch" button.
-4. Click "Watch":
-   - The native-style permission dialog will appear.
-   - Choose **Open Nuvio App** to test protocol launch or **Open in Web** to open `nuvio-web.vercel.app`.
+1. Search for a known movie or show on [Google Search](https://www.google.com/), such as **The Mentalist**.
+2. Look for **Watch on Nuvio** near the lower corner. Narrow or short windows show the Nuvio icon.
+3. Select the shortcut. It opens the title search on `https://nuvio-web-enhanced-rho.vercel.app/` in a new tab.
+4. If the shortcut or auto-search is missing, check that site access for `www.google.com` and `nuvio-web-enhanced-rho.vercel.app` is allowed in the extension details.

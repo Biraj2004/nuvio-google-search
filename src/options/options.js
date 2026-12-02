@@ -2,7 +2,6 @@
  * Options Page Controller for Nuvio for Google Search.
  */
 document.addEventListener('DOMContentLoaded', async () => {
-  const inputWebUrl = document.getElementById('input-web-url');
   const cbFabFallback = document.getElementById('cb-fab-fallback');
   const cbAutoSearch = document.getElementById('cb-auto-search');
   const btnSave = document.getElementById('btn-save');
@@ -23,7 +22,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function loadSettings() {
     const settings = await window.NuvioStorage.getSettings();
 
-    if (inputWebUrl) inputWebUrl.value = settings.webBaseUrl || 'https://nuvio-web.vercel.app/';
     if (cbFabFallback) cbFabFallback.checked = settings.enableFabFallback !== false;
     if (cbAutoSearch) cbAutoSearch.checked = settings.autoSearchWeb !== false;
   }
@@ -33,16 +31,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Save Settings
   if (btnSave) {
     btnSave.addEventListener('click', async () => {
-      let webUrl = (inputWebUrl.value || 'https://nuvio-web.vercel.app/').trim();
-      if (!webUrl.startsWith('http://') && !webUrl.startsWith('https://')) {
-        webUrl = `https://${webUrl}`;
-      }
-      if (!webUrl.endsWith('/')) {
-        webUrl = `${webUrl}/`;
-      }
-
       const newSettings = {
-        webBaseUrl: webUrl,
         enableFabFallback: cbFabFallback.checked,
         autoSearchWeb: cbAutoSearch.checked
       };

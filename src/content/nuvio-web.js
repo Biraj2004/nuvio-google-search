@@ -1,17 +1,22 @@
 /**
- * Companion script for Nuvio Web client (https://nuvio-web.vercel.app/*).
+ * Companion script for Nuvio Web client (https://nuvio-web-enhanced-rho.vercel.app/*).
  * Automatically populates and triggers search when launched with ?q= parameter.
  */
 (function () {
   'use strict';
 
-  function handleAutoSearch() {
+  async function handleAutoSearch() {
+    if (window.location.pathname.replace(/\/$/, '') !== '/search') return;
+
     const params = new URLSearchParams(window.location.search);
     const query = params.get('q') || params.get('query') || params.get('title');
 
     if (!query || !query.trim()) {
       return;
     }
+
+    const settings = await window.NuvioStorage.getSettings();
+    if (settings.autoSearchWeb === false) return;
 
     const cleanQuery = query.trim();
 
@@ -28,7 +33,7 @@
 
     const interval = setInterval(() => {
       attempts++;
-      const input = document.querySelector("input[placeholder*='Search'], input[type='text']");
+      const input = document.querySelector("input[placeholder^='Search movies, series']");
 
       if (input) {
         clearInterval(interval);
@@ -45,9 +50,6 @@
 
           input.dispatchEvent(new Event('input', { bubbles: true }));
           input.dispatchEvent(new Event('change', { bubbles: true }));
-
-          // Trigger Enter keydown if needed
-          input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
         }
       }
 

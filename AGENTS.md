@@ -2,7 +2,7 @@
 
 ## Repository Overview
 
-`nuvio-google-search` is an open-source browser extension that integrates Nuvio streaming options directly into Google Search results for movies and television series. It launches titles directly in the Nuvio Web client (`https://nuvio-web.vercel.app/`) with automated search query execution, with zero Windows app requirements and zero intrusive popups.
+`nuvio-google-search` is an open-source browser extension that integrates Nuvio streaming options directly into Google Search results for movies and television series. It launches titles directly in the Nuvio Web client (`https://nuvio-web-enhanced-rho.vercel.app/`) with automated search query execution, with zero Windows app requirements and zero intrusive popups.
 
 ## Project Principles
 
@@ -74,18 +74,22 @@ nuvio-google-search/
 
 When a user clicks "Watch" or "Watch on Nuvio":
 1. **Metadata Resolution**: Scrapes title, release year, media type (`movie` vs `series`), and IMDb ID (`tt\d+`).
-2. **Direct Web Navigation**: Immediately constructs the targeted search URL for `https://nuvio-web.vercel.app/` (`?q=<title>&imdb=<id>&type=<type>`) and opens it in a new tab.
-3. **Companion Auto-Search**: On `nuvio-web.vercel.app`, the companion content script automatically populates the search input and dispatches synthetic React-compatible change and input events to display streaming options instantly.
+2. **Direct Web Navigation**: Immediately constructs the targeted search URL for `https://nuvio-web-enhanced-rho.vercel.app/` (`/search?q=<title>&imdb=<id>&type=<type>`) and opens it in a new tab.
+3. **Companion Auto-Search**: On `nuvio-web-enhanced-rho.vercel.app`, the companion content script automatically populates the search input and dispatches synthetic React-compatible change and input events to display streaming options instantly.
 4. **Zero Friction**: No Windows desktop app protocol schemes (`nuvio://`), no detection timeouts, and no in-page permission popups.
+
+## Manifest Site Access
+
+- Keep static content-script matches limited to HTTPS search pages on `www.google.com` and `nuvio-web-enhanced-rho.vercel.app`.
+- Keep the API permissions limited to `storage`. The only web-accessible asset is `icons/nuvio-provider-32.png` on `www.google.com`.
 
 ## Google Search DOM Strategy
 
 - Never rely on single obfuscated class names (e.g. `.wDYxhc`). Use `data-attrid` attributes:
-  - `div[data-attrid*="media_actions"]`
   - `div[data-attrid^="kc:/film/film:"]`
   - `div[data-attrid^="kc:/tv/tv_program:"]`
-- Tag all injected DOM nodes with `.nuvio-injected` and static IDs (`#nuvio-watch-provider-card`, `#nuvio-header-action-btn`, `#nuvio-floating-action-pill`) to guarantee idempotent injection without duplication.
-- Observe `#rcnt` with a debounced `MutationObserver` (150ms) to support dynamic single-page searches.
+- Use `.nuvio-injected` and `#nuvio-floating-action-pill` for the fixed shortcut. Mount it outside Google’s Watch row so provider controls keep their original layout.
+- Observe `document.body` with a debounced `MutationObserver` (150ms) to support dynamic single-page searches.
 
 ## Build and Validation Commands
 

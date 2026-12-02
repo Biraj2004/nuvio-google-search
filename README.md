@@ -4,7 +4,7 @@
 
 # Nuvio for Google Search
 
-**Adds Nuvio directly to the "Where to Watch" movie and series panel in Google Search.**
+**Adds a floating Watch on Nuvio shortcut to movie and TV results on Google Search.**
 
 Directly opens titles in the Nuvio Web streaming client with zero desktop app requirements and zero popups.
 
@@ -34,10 +34,10 @@ Directly opens titles in the Nuvio Web streaming client with zero desktop app re
 
 ## Overview
 
-When searching for movies or television series on Google, Google displays a Knowledge Panel featuring a "Where to Watch" list of streaming services. **Nuvio for Google Search** seamlessly injects Nuvio into these options.
+When Google Search shows a movie or TV Knowledge Panel, **Nuvio for Google Search** adds a floating **Watch on Nuvio** shortcut.
 
 Clicking the Nuvio option initiates a direct web streaming pipeline:
-1. **Direct Web Launch**: Immediately opens the title inside the [Nuvio Web client](https://nuvio-web.vercel.app/) in a new browser tab.
+1. **Direct Web Launch**: Immediately opens the title inside the [Nuvio Web client](https://nuvio-web-enhanced-rho.vercel.app/) in a new browser tab.
 2. **Auto-Search Execution**: The companion script automatically populates the search query and triggers search results on Nuvio Web.
 3. **Zero Friction**: No Windows desktop application schemes, no detection timeouts, and no in-page permission popups.
 
@@ -45,8 +45,8 @@ Clicking the Nuvio option initiates a direct web streaming pipeline:
 
 ## Key Features
 
-- **Google Knowledge Graph Integration**: Automatically attaches to the "Where to Watch" provider stack, header action buttons, or a floating action pill fallback.
-- **Direct Web Navigation**: Instantly opens `https://nuvio-web.vercel.app/` with movie/series query parameters pre-populated.
+- **Google Knowledge Graph Integration**: Adds a floating shortcut alongside the page while Google and Stremio keep their own Watch controls.
+- **Direct Web Navigation**: Instantly opens `https://nuvio-web-enhanced-rho.vercel.app/` with movie/series query parameters pre-populated.
 - **Companion Auto-Search**: React-compatible automated input dispatch triggers search immediately upon landing on Nuvio Web.
 - **No Popups or Prompts**: Clean, instant one-click streaming experience without dialogs or background scroll interference.
 - **Cross-Browser Engine Support**: Manifest V3 compliant across Chromium (Chrome, Brave, Opera, Microsoft Edge, Vivaldi) and Gecko (Mozilla Firefox).
@@ -72,7 +72,7 @@ Google Search Query (Movie or Series)
                   │
                   ▼
        Open Nuvio Web in New Tab
-       (https://nuvio-web.vercel.app/search?q=...)
+       (https://nuvio-web-enhanced-rho.vercel.app/search?q=...)
                   │
                   ▼
        Companion Script Auto-Searches
@@ -120,14 +120,22 @@ Detailed browser-by-browser instructions are documented in the [Installation Gui
 
 ---
 
+## Site Access
+
+| Site | Used for |
+| :--- | :--- |
+| `https://www.google.com/search` | Detects movie and TV results and displays the floating shortcut. |
+| `https://nuvio-web-enhanced-rho.vercel.app/search` | Opens the title search and fills in the query when Auto-Search is enabled. |
+
+The browser lists site access by origin. The scripts run on the search pages described above. The extension uses the browser’s `storage` permission for its settings. If your regional Google URL stays on its own domain, search from [Google Search](https://www.google.com/) to use the extension.
+
 ## Configuration
 
 The extension includes a toolbar popup and a dedicated Options page:
 
 | Setting | Default | Description |
 | :--- | :--- | :--- |
-| **Nuvio Web Base URL** | `https://nuvio-web.vercel.app/` | Destination URL for the web streaming client. |
-| **Floating Action Pill** | `true` | Fallback button when Google omits the streaming provider list. |
+| **Show Floating Shortcut** | `true` | Show the shortcut on movie and TV Knowledge Panels. |
 | **Auto-Search Web** | `true` | Pre-populates and triggers search when opening Nuvio Web. |
 
 Full configuration reference available in the [Configuration Guide](guide/configuration.md).

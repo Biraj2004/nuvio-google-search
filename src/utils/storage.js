@@ -6,10 +6,7 @@
   'use strict';
 
   const DEFAULT_SETTINGS = {
-    // Base URL for Nuvio Web client
-    webBaseUrl: 'https://nuvio-web.vercel.app/',
-
-    // Show floating action button when Google Knowledge panel has no streaming chip
+    // Show the floating shortcut on film and television Knowledge Panels.
     enableFabFallback: true,
 
     // Automatically trigger search on Nuvio Web when navigated

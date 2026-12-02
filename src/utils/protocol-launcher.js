@@ -1,6 +1,6 @@
 /**
  * Direct Nuvio Web Launcher for Google Search.
- * Opens movies and series directly in Nuvio Web (https://nuvio-web.vercel.app/).
+ * Opens movies and series directly in Nuvio Web (https://nuvio-web-enhanced-rho.vercel.app/).
  * Zero Windows app invocation, zero popups.
  */
 (function (global) {
@@ -11,11 +11,9 @@
      * Build the Nuvio Web URL for the given media item.
      *
      * @param {Object} media - { title, contentType, imdbId }
-     * @param {string} baseUrl - Base URL for Nuvio Web
      * @returns {string} Web URL
      */
-    buildWebUrl(media, baseUrl = 'https://nuvio-web.vercel.app/') {
-      const cleanBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+    buildWebUrl(media) {
       const params = new URLSearchParams();
 
       if (media.title) {
@@ -28,7 +26,7 @@
         params.set('type', media.contentType);
       }
 
-      return `${cleanBase}search?${params.toString()}`;
+      return `https://nuvio-web-enhanced-rho.vercel.app/search?${params.toString()}`;
     },
 
     /**
@@ -49,13 +47,8 @@
      *
      * @param {Object} media - { title, year, contentType, imdbId }
      */
-    async launch(media) {
-      const settings = (global.NuvioStorage && typeof global.NuvioStorage.getSettings === 'function')
-        ? await global.NuvioStorage.getSettings()
-        : { webBaseUrl: 'https://nuvio-web.vercel.app/' };
-
-      const webUrl = this.buildWebUrl(media, settings.webBaseUrl);
-      this.openInNewTab(webUrl);
+    launch(media) {
+      this.openInNewTab(this.buildWebUrl(media));
     }
   };
 

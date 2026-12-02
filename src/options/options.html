@@ -20,29 +20,16 @@
     </header>
 
     <main class="options-main">
-      <!-- Section 1: Nuvio Web Endpoint -->
-      <section class="card">
-        <h2 class="card-title">Nuvio Web Target</h2>
-        <p class="card-desc">Configure the destination URL for the Nuvio Web streaming client.</p>
-
-        <div class="form-group">
-          <label for="input-web-url" class="form-label">Nuvio Web Base URL</label>
-          <input type="url" id="input-web-url" class="form-input" placeholder="https://nuvio-web.vercel.app/">
-          <span class="form-hint">Web client target URL. Must include protocol (https://). Default: https://nuvio-web.vercel.app/</span>
-        </div>
-      </section>
-
-      <!-- Section 2: Search Integration Features -->
       <section class="card">
         <h2 class="card-title">Search Features</h2>
-        <p class="card-desc">Customize UI injection elements and search automation.</p>
+        <p class="card-desc">Choose how the Google Search shortcut and Nuvio Web search behave.</p>
 
         <div class="checkbox-group">
           <label class="checkbox-label">
             <input type="checkbox" id="cb-fab-fallback" class="checkbox-input">
             <div class="checkbox-content">
-              <span class="checkbox-title">Enable Floating Action Pill Fallback</span>
-              <span class="checkbox-desc">Show a subtle "Watch on Nuvio" button if Google does not render any streaming provider container for the title.</span>
+              <span class="checkbox-title">Show Floating Shortcut</span>
+              <span class="checkbox-desc">Show “Watch on Nuvio” on movie and TV results.</span>
             </div>
           </label>
 

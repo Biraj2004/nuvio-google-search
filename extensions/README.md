@@ -6,8 +6,10 @@ This directory contains production-ready, release-packaged distributions of the 
 
 | Archive | Target Browsers | Manifest Format | Internal Folder |
 | :--- | :--- | :--- | :--- |
-| `nuvio-google-search-chromium-v1.0.0.zip` | Chrome, Brave, Opera, Microsoft Edge, Vivaldi | Manifest V3 (Service Worker) | `nuvio-google-search-chromium-v1.0.0/` |
-| `nuvio-google-search-firefox-v1.0.0.zip` | Mozilla Firefox (Desktop & Mobile) | Manifest V3 (Gecko MV3) | `nuvio-google-search-firefox-v1.0.0/` |
+| `nuvio-google-search-chromium-v1.0.0.zip` | Chrome, Brave, Opera, Microsoft Edge, Vivaldi | Manifest V3 | `nuvio-google-search-chromium-v1.0.0/` |
+| `nuvio-google-search-firefox-v1.0.0.zip` | Mozilla Firefox (desktop) | Manifest V3 (Gecko MV3) | `nuvio-google-search-firefox-v1.0.0/` |
+
+Both packages use HTTPS for Google Search on `www.google.com` and for search on `nuvio-web-enhanced-rho.vercel.app`.
 
 ## Subfolder Structure
 
