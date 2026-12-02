@@ -37,51 +37,77 @@
     };
   };
 
+  const isContextValid = () => {
+    try {
+      return Boolean(api && api.runtime && api.runtime.id);
+    } catch (e) {
+      return false;
+    }
+  };
+
   const nuvioBrowser = {
     isFirefox: typeof browser !== 'undefined' && Boolean(browser.runtime && browser.runtime.getURL && browser.runtime.getURL('').startsWith('moz-extension://')),
+    isContextValid,
     raw: api,
 
     storage: {
       sync: {
         get: (keys) => {
+          if (!isContextValid()) {
+            return Promise.resolve({});
+          }
           if (api.storage && api.storage.sync && typeof api.storage.sync.get === 'function') {
             return new Promise((resolve) => {
-              api.storage.sync.get(keys, (items) => {
-                if (api.runtime && api.runtime.lastError) {
-                  // Fall back to local storage if sync is unavailable
-                  if (api.storage.local) {
-                    api.storage.local.get(keys, resolve);
+              try {
+                api.storage.sync.get(keys, (items) => {
+                  if (api.runtime && api.runtime.lastError) {
+                    // Fall back to local storage if sync is unavailable
+                    if (api.storage.local) {
+                      api.storage.local.get(keys, resolve);
+                    } else {
+                      resolve({});
+                    }
                   } else {
-                    resolve({});
+                    resolve(items || {});
                   }
-                } else {
-                  resolve(items || {});
-                }
-              });
+                });
+              } catch (e) {
+                resolve({});
+              }
             });
           }
           return Promise.resolve({});
         },
         set: (items) => {
+          if (!isContextValid()) {
+            return Promise.resolve();
+          }
           if (api.storage && api.storage.sync && typeof api.storage.sync.set === 'function') {
             return new Promise((resolve, reject) => {
-              api.storage.sync.set(items, () => {
-                const err = api.runtime && api.runtime.lastError;
-                if (err) {
-                  if (api.storage.local) {
-                    api.storage.local.set(items, () => resolve());
+              try {
+                api.storage.sync.set(items, () => {
+                  const err = api.runtime && api.runtime.lastError;
+                  if (err) {
+                    if (api.storage.local) {
+                      api.storage.local.set(items, () => resolve());
+                    } else {
+                      reject(new Error(err.message));
+                    }
                   } else {
-                    reject(new Error(err.message));
+                    resolve();
                   }
-                } else {
-                  resolve();
-                }
-              });
+                });
+              } catch (e) {
+                resolve();
+              }
             });
           }
           return Promise.resolve();
         },
         remove: (keys) => {
+          if (!isContextValid()) {
+            return Promise.resolve();
+          }
           if (api.storage && api.storage.sync && typeof api.storage.sync.remove === 'function') {
             return promisify(api.storage.sync.remove, api.storage.sync)(keys);
           }
@@ -90,12 +116,18 @@
       },
       local: {
         get: (keys) => {
+          if (!isContextValid()) {
+            return Promise.resolve({});
+          }
           if (api.storage && api.storage.local && typeof api.storage.local.get === 'function') {
             return promisify(api.storage.local.get, api.storage.local)(keys);
           }
           return Promise.resolve({});
         },
         set: (items) => {
+          if (!isContextValid()) {
+            return Promise.resolve();
+          }
           if (api.storage && api.storage.local && typeof api.storage.local.set === 'function') {
             return promisify(api.storage.local.set, api.storage.local)(items);
           }
@@ -106,15 +138,26 @@
 
     runtime: {
       getURL: (path) => {
-        return api.runtime && typeof api.runtime.getURL === 'function' ? api.runtime.getURL(path) : path;
+        try {
+          return isContextValid() && typeof api.runtime.getURL === 'function' ? api.runtime.getURL(path) : path;
+        } catch (e) {
+          return path;
+        }
       },
       sendMessage: (message) => {
+        if (!isContextValid()) {
+          return Promise.resolve(null);
+        }
         if (api.runtime && typeof api.runtime.sendMessage === 'function') {
           return new Promise((resolve) => {
-            api.runtime.sendMessage(message, (response) => {
-              // Ignore lastError for unhandled messages
-              resolve(response);
-            });
+            try {
+              api.runtime.sendMessage(message, (response) => {
+                // Ignore lastError for unhandled messages
+                resolve(response);
+              });
+            } catch (e) {
+              resolve(null);
+            }
           });
         }
         return Promise.resolve(null);

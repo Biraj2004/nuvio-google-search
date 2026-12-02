@@ -17,6 +17,37 @@
 
   let debounceTimer;
   let shortcutHidden = false;
+  let observer = null;
+  let onScroll = null;
+
+  function isContextValid() {
+    const nb = window.nuvioBrowser;
+    if (!nb) return false;
+    if (typeof nb.isContextValid === 'function') return nb.isContextValid();
+    return true;
+  }
+
+  function teardown() {
+    if (debounceTimer) {
+      clearTimeout(debounceTimer);
+      debounceTimer = null;
+    }
+    if (observer) {
+      observer.disconnect();
+      observer = null;
+    }
+    if (onScroll) {
+      window.removeEventListener('scroll', onScroll);
+      onScroll = null;
+    }
+    window.removeEventListener('popstate', scheduleInject);
+    window.removeEventListener('hashchange', scheduleInject);
+    try {
+      window.nuvioBrowser?.raw?.storage?.onChanged?.removeListener(scheduleInject);
+    } catch (e) {
+      // Ignore invalidated extension context during listener cleanup
+    }
+  }
 
   /**
    * Helper to clean search query into a likely title.
@@ -138,6 +169,11 @@
   }
 
   async function injectNuvio() {
+    if (!isContextValid()) {
+      teardown();
+      return;
+    }
+
     const existing = document.getElementById(SHORTCUT_ID);
     if (!document.querySelector(MEDIA_PANEL)) {
       existing?.remove();
@@ -145,6 +181,11 @@
     }
 
     const settings = window.NuvioStorage ? await window.NuvioStorage.getSettings() : {};
+    if (!isContextValid()) {
+      teardown();
+      return;
+    }
+
     const media = settings.enableFabFallback !== false ? extractMediaMetadata() : null;
     if (!media || !document.querySelector(MEDIA_PANEL)) {
       document.getElementById(SHORTCUT_ID)?.remove();
@@ -161,6 +202,10 @@
    * Debounced runner to avoid excessive DOM queries during rapid mutations.
    */
   function scheduleInject() {
+    if (!isContextValid()) {
+      teardown();
+      return;
+    }
     if (debounceTimer) {
       clearTimeout(debounceTimer);
     }
@@ -173,16 +218,22 @@
    * Initialize observer and event listeners.
    */
   function init() {
+    if (!isContextValid()) return;
+
     // Initial run
     scheduleInject();
 
     // The fixed shortcut is outside the Watch row and survives panel redraws.
-    const observer = new MutationObserver(scheduleInject);
+    observer = new MutationObserver(scheduleInject);
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-    window.nuvioBrowser?.raw?.storage?.onChanged?.addListener(scheduleInject);
+    try {
+      window.nuvioBrowser?.raw?.storage?.onChanged?.addListener(scheduleInject);
+    } catch (e) {
+      // Ignore if context is already invalid
+    }
 
     let previousY = Math.max(0, window.scrollY);
-    window.addEventListener('scroll', () => {
+    onScroll = () => {
       const y = Math.max(0, window.scrollY);
       if (y === previousY) return;
       const shouldHide = y > HIDE_AFTER_PX && y > previousY;
@@ -191,7 +242,8 @@
 
       shortcutHidden = shouldHide;
       document.getElementById(SHORTCUT_ID)?.classList.toggle('nuvio-fab-hidden', shouldHide);
-    }, { passive: true });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
 
     // Listen to history navigation
     window.addEventListener('popstate', scheduleInject);
