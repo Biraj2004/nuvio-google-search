@@ -3,8 +3,22 @@ name: Build and Release Extension
 on:
   push:
     branches: [ main, master ]
+    paths:
+      - "src/**/*.js"
+      - "src/**/*.css"
+      - "src/**/*.html"
+      - "src/**/*.json"
+      - "src/**/*.png"
+      - "src/**/*.svg"
   pull_request:
     branches: [ main, master ]
+    paths:
+      - "src/**/*.js"
+      - "src/**/*.css"
+      - "src/**/*.html"
+      - "src/**/*.json"
+      - "src/**/*.png"
+      - "src/**/*.svg"
 
   workflow_dispatch:
     inputs:
@@ -76,6 +90,11 @@ jobs:
       group: extension-release-${{ github.ref }}
       cancel-in-progress: false
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Download tested browser packages
         uses: actions/download-artifact@v4
         with:
@@ -106,6 +125,20 @@ jobs:
           chromium="nuvio-google-search-chromium-$tag.zip"
           firefox="nuvio-google-search-firefox-$tag.zip"
           sha256sum "$chromium" "$firefox" > SHA256SUMS
+          previous_tag="$(git tag --list 'v[0-9]*' --merged "$GITHUB_SHA" --sort=-version:refname | awk -v current="$tag" '$0 != current && !found { print; found=1 }')"
+          range="$GITHUB_SHA"
+          if [[ -n "$previous_tag" ]]; then range="$previous_tag..$GITHUB_SHA"; fi
+          {
+            printf '## What changed\n\n'
+            git log --format='- %s (%h)' "$range" -- ':(glob)src/**/*.js' ':(glob)src/**/*.css' ':(glob)src/**/*.html' ':(glob)src/**/*.json' ':(glob)src/**/*.png' ':(glob)src/**/*.svg'
+            printf '\n## Install\n\n%s [Installation guide](%s).\n' 'Choose the Chromium or Firefox ZIP for your browser and follow the' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md"
+            printf '\n## Downloads and SHA-256 checksums\n\n```text\n'
+            cat SHA256SUMS
+            printf '```\n'
+            if [[ -n "$previous_tag" ]]; then
+              printf '\n[Full changelog](%s/%s/compare/%s...%s)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$previous_tag" "$tag"
+            fi
+          } | tee release-notes.md >> "$GITHUB_STEP_SUMMARY"
           gh release create "$tag" "$chromium" "$firefox" SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Nuvio for Google Search $tag" --generate-notes
+            --title "Nuvio for Google Search $tag" --notes-file release-notes.md
