@@ -130,7 +130,7 @@ jobs:
           if [[ -n "$previous_tag" ]]; then range="$previous_tag..$GITHUB_SHA"; fi
           {
             printf '## What changed\n\n'
-            git log --format='- %s (%h)' "$range" -- ':(glob)src/**/*.js' ':(glob)src/**/*.css' ':(glob)src/**/*.html' ':(glob)src/**/*.json' ':(glob)src/**/*.png' ':(glob)src/**/*.svg'
+            git -C .. log --format='- %s (%h)' "$range" -- ':(glob)src/**/*.js' ':(glob)src/**/*.css' ':(glob)src/**/*.html' ':(glob)src/**/*.json' ':(glob)src/**/*.png' ':(glob)src/**/*.svg'
             printf '\n## Install\n\n%s [Installation guide](%s).\n' 'Choose the Chromium or Firefox ZIP for your browser and follow the' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md"
             printf '\n## Downloads and SHA-256 checksums\n\n```text\n'
             cat SHA256SUMS
