@@ -5,8 +5,8 @@ Validates assets, generates Chromium and Firefox distributions, and builds
 release-ready zip archives inside the 'extensions/' directory with internal subfolders.
 """
 
+import argparse
 import os
-import sys
 import json
 import shutil
 import zipfile
@@ -158,12 +158,14 @@ def create_zip(source_dir, output_zip, subfolder_name=None):
     log(f"Created release archive: {output_zip} ({os.path.getsize(output_zip)} bytes)")
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--dist-only', action='store_true', help='Build without writing source checkout archives')
+    args = parser.parse_args()
     log("Starting build process...")
     manifest = validate_source()
 
     os.makedirs(DIST_DIR, exist_ok=True)
     os.makedirs(RELEASES_DIR, exist_ok=True)
-    os.makedirs(EXTENSIONS_DIR, exist_ok=True)
 
     build_chromium(manifest)
     build_firefox(manifest)
@@ -178,23 +180,17 @@ def main():
     chrome_zip_name = f"nuvio-google-search-chromium-v{version}.zip"
     firefox_zip_name = f"nuvio-google-search-firefox-v{version}.zip"
 
-    # Remove stale versioned release archives in extensions/ before writing current version
-    for existing_name in os.listdir(EXTENSIONS_DIR):
-        if existing_name.startswith('nuvio-google-search-') and existing_name.endswith('.zip'):
-            os.remove(os.path.join(EXTENSIONS_DIR, existing_name))
+    chrome_zip = os.path.join(RELEASES_DIR, chrome_zip_name)
+    firefox_zip = os.path.join(RELEASES_DIR, firefox_zip_name)
+    create_zip(CHROMIUM_DIST, chrome_zip, subfolder_name=chrome_subfolder)
+    create_zip(FIREFOX_DIST, firefox_zip, subfolder_name=firefox_subfolder)
 
-    # Save release archives inside extensions/ directory
-    ext_chrome_zip = os.path.join(EXTENSIONS_DIR, chrome_zip_name)
-    ext_firefox_zip = os.path.join(EXTENSIONS_DIR, firefox_zip_name)
+    if not args.dist_only:
+        os.makedirs(EXTENSIONS_DIR, exist_ok=True)
+        shutil.copy2(chrome_zip, os.path.join(EXTENSIONS_DIR, chrome_zip_name))
+        shutil.copy2(firefox_zip, os.path.join(EXTENSIONS_DIR, firefox_zip_name))
+        log(f"Release archives copied to {EXTENSIONS_DIR}")
 
-    create_zip(CHROMIUM_DIST, ext_chrome_zip, subfolder_name=chrome_subfolder)
-    create_zip(FIREFOX_DIST, ext_firefox_zip, subfolder_name=firefox_subfolder)
-
-    # Also sync copy to dist/releases
-    shutil.copy2(ext_chrome_zip, os.path.join(RELEASES_DIR, chrome_zip_name))
-    shutil.copy2(ext_firefox_zip, os.path.join(RELEASES_DIR, firefox_zip_name))
-
-    log(f"Release archives successfully updated in {EXTENSIONS_DIR}")
     log("Build completed successfully!")
 
 if __name__ == '__main__':

@@ -2,11 +2,11 @@
 
 ## Pre-Built Release Archives
 
-If you prefer not to build from source, pre-compiled release packages are provided directly in the [`extensions/`](../extensions/) directory:
-- `nuvio-google-search-chromium-v1.1.0.zip` (for Chrome, Brave, Edge, Opera, Vivaldi)
-- `nuvio-google-search-firefox-v1.1.0.zip` (for Mozilla Firefox)
+Download the latest Chromium or Firefox ZIP from [GitHub Releases](https://github.com/Biraj2004/nuvio-google-search/releases/latest).
+- `nuvio-google-search-chromium-vX.Y.Z.zip` (for Chrome, Brave, Edge, Opera, Vivaldi)
+- `nuvio-google-search-firefox-vX.Y.Z.zip` (for Mozilla Firefox)
 
-Each archive contains an internal release directory (e.g. `nuvio-google-search-chromium-v1.1.0/`) with all extension files ready to extract and load.
+Each archive contains an internal release directory (e.g. `nuvio-google-search-chromium-vX.Y.Z/`) with all extension files ready to extract and load.
 
 ---
 

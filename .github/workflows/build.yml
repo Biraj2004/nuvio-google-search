@@ -1,4 +1,4 @@
-name: Build and Test Extension
+name: Build and Release Extension
 
 on:
   push:
@@ -6,9 +6,22 @@ on:
   pull_request:
     branches: [ main, master ]
 
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and test without publishing a GitHub Release
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.value }}
 
     steps:
       - name: Checkout Repository
@@ -30,11 +43,69 @@ jobs:
       - name: Run Automated Test Suite
         run: python tests/test_runner.py
 
-      - name: Validate and Build Distributions
-        run: python scripts/build.py
+      - name: Read validated package version
+        id: version
+        run: |
+          python - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          version = json.loads(Path("src/manifest.json").read_text(encoding="utf-8"))["version"]
+          if not re.fullmatch(r"(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}", version):
+              raise SystemExit(f"Invalid release version: {version}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"value={version}\n")
+          PY
 
       - name: Upload Release Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: nuvio-google-search-builds
           path: dist/releases/*.zip
+          if-no-files-found: error
+
+  publish:
+    if: >-
+      github.ref_name == github.event.repository.default_branch &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: extension-release-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Download tested browser packages
+        uses: actions/download-artifact@v4
+        with:
+          name: nuvio-google-search-builds
+          path: release
+
+      - name: Publish Chromium and Firefox ZIPs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.test-and-build.outputs.version }}
+        shell: bash
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists."
+            exit 0
+          fi
+
+          # Never create a release with assets from a different commit than an existing tag.
+          if tagged_commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha 2>/dev/null)"; then
+            if [[ "$tagged_commit" != "$GITHUB_SHA" ]]; then
+              echo "Tag $tag points to a different commit." >&2
+              exit 1
+            fi
+          fi
+
+          cd release
+          chromium="nuvio-google-search-chromium-$tag.zip"
+          firefox="nuvio-google-search-firefox-$tag.zip"
+          sha256sum "$chromium" "$firefox" > SHA256SUMS
+          gh release create "$tag" "$chromium" "$firefox" SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Nuvio for Google Search $tag" --generate-notes

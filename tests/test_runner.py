@@ -22,7 +22,7 @@ from PIL import Image
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_DIR = os.path.join(ROOT_DIR, 'src')
 DIST_DIR = os.path.join(ROOT_DIR, 'dist')
-EXTENSIONS_DIR = os.path.join(ROOT_DIR, 'extensions')
+RELEASES_DIR = os.path.join(DIST_DIR, 'releases')
 
 MATCH_PATTERN_RE = re.compile(r'^(\*|https?|file|ftp)://(\*|\*\.[^/*]+|[^/*]+)(/.*)$')
 
@@ -51,6 +51,11 @@ class TestRunner:
         self.test_icons()
         self.test_javascript_syntax()
         self.test_direct_web_launcher()
+        shortcut = subprocess.run(
+            ['node', '--test', os.path.join(ROOT_DIR, 'tests', 'shortcut.test.cjs')],
+            capture_output=True, text=True,
+        )
+        self.log(shortcut.returncode == 0, "Shortcut timing, dynamic updates, and preference behavior", shortcut.stdout + shortcut.stderr)
         self.test_build_and_zip_archives()
         self.test_zero_emojis()
 
@@ -662,7 +667,7 @@ class TestRunner:
             version = json.load(f).get('version', '1.1.0')
 
         build_script = os.path.join(ROOT_DIR, 'scripts', 'build.py')
-        res = subprocess.run([sys.executable, build_script], capture_output=True, text=True)
+        res = subprocess.run([sys.executable, build_script, '--dist-only'], capture_output=True, text=True)
         self.log(res.returncode == 0, "scripts/build.py executes with exit code 0", res.stderr)
 
         ff_manifest_path = os.path.join(ROOT_DIR, 'dist', 'firefox', 'manifest.json')
@@ -681,7 +686,7 @@ class TestRunner:
             (f'nuvio-google-search-chromium-v{version}.zip', f'nuvio-google-search-chromium-v{version}'),
             (f'nuvio-google-search-firefox-v{version}.zip', f'nuvio-google-search-firefox-v{version}')
         ]:
-            zip_path = os.path.join(EXTENSIONS_DIR, arch_name)
+            zip_path = os.path.join(RELEASES_DIR, arch_name)
             if not os.path.exists(zip_path):
                 self.log(False, f"Release archive exists: {arch_name}", "File not found")
                 continue

@@ -51,6 +51,6 @@ This enables exact, 1:1 content resolution when constructing `https://nuvio-web-
 
 Google Search handles user queries dynamically without full page reloads:
 - When a user modifies their search in the input bar or clicks auto-complete suggestions, Google performs client-side fetches and swaps the Knowledge Panel DOM.
-- The extension attaches a debounced `MutationObserver` on `document.body` (`childList`, `subtree`, `characterData`) with a 150ms debounce window, plus `popstate` and `hashchange` listeners.
+- The extension attaches a `MutationObserver` on `document.body` (`childList`, `subtree`, `characterData`), plus `popstate` and `hashchange` listeners. The first scan runs as soon as settings load. Dynamic scans share a 100 ms minimum interval and skip mutations caused by inserting the shortcut.
 - When mutations occur, `extractMediaMetadata()` re-evaluates the page.
 - The injected shortcut is tagged with `.nuvio-injected` and `#nuvio-floating-action-pill` so its `href` updates in place or removes cleanly without duplicating nodes.

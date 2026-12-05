@@ -7,6 +7,7 @@
 
   const SHORTCUT_ID = 'nuvio-floating-action-pill';
   const HIDE_AFTER_PX = 250;
+  const SCAN_INTERVAL_MS = 100;
   const GOOGLE_MEDIA_PANEL = [
     "[data-attrid^='kc:/film/film:']",
     "[data-attrid^='kc:/tv/tv_program:']",
@@ -16,7 +17,10 @@
   const SERIES_RE = /\b(tv\s*series|tv\s*show|television\s*series|television\s*program|miniseries|mini-series|sitcom|web\s*series|anime\s*series|soap\s*opera|season|episodes)\b/i;
   const MOVIE_SUBTITLE_RE = /\b(film|movie|motion\s*picture|documentary\s*film|animated\s*film|anime\s*film|feature\s*film)\b/i;
 
-  let debounceTimer;
+  let scanTimer = null;
+  let lastScanAt = -Infinity;
+  let shortcutEnabled = null;
+  let settingsRead = 0;
   let shortcutHidden = false;
   let observer = null;
   let onScroll = null;
@@ -42,9 +46,9 @@
   }
 
   function teardown() {
-    if (debounceTimer) {
-      clearTimeout(debounceTimer);
-      debounceTimer = null;
+    if (scanTimer !== null) {
+      clearTimeout(scanTimer);
+      scanTimer = null;
     }
     if (observer) {
       observer.disconnect();
@@ -59,7 +63,7 @@
       window.removeEventListener('hashchange', scheduleInject);
     }
     try {
-      global.nuvioBrowser?.raw?.storage?.onChanged?.removeListener(scheduleInject);
+      global.nuvioBrowser?.raw?.storage?.onChanged?.removeListener(onSettingsChanged);
     } catch (e) {
       // Ignore invalidated extension context during listener cleanup
     }
@@ -129,18 +133,18 @@
     }
 
     let title = null;
-    const titleCandidates = [
-      doc.querySelector("div[data-attrid='title']"),
-      doc.querySelector("div[data-attrid='kc:/film/film:title']"),
-      doc.querySelector("div[data-attrid='kc:/tv/tv_program:title']"),
-      doc.querySelector("h2[data-attrid='title']"),
-      doc.querySelector("div[data-attrid*='title'] h2"),
-      doc.querySelector('.qrShPb'),
-      doc.querySelector("div[role='heading'][aria-level='2']")
+    const titleSelectors = [
+      "div[data-attrid='title']",
+      "div[data-attrid='kc:/film/film:title']",
+      "div[data-attrid='kc:/tv/tv_program:title']",
+      "h2[data-attrid='title']",
+      "div[data-attrid*='title'] h2",
+      '.qrShPb',
+      "div[role='heading'][aria-level='2']"
     ];
 
-    for (const el of titleCandidates) {
-      const text = el?.textContent?.trim();
+    for (const selector of titleSelectors) {
+      const text = doc.querySelector(selector)?.textContent?.trim();
       if (text && !text.toLowerCase().includes('result') && !text.toLowerCase().includes('search')) {
         title = text;
         break;
@@ -280,6 +284,13 @@
     link.setAttribute('aria-label', 'Watch on Nuvio');
     link.title = 'Watch on Nuvio';
 
+    const refreshDestination = (event) => {
+      injectNuvio();
+      if (!link.isConnected || !isContextValid()) event.preventDefault();
+    };
+    link.addEventListener('click', refreshDestination);
+    link.addEventListener('auxclick', refreshDestination);
+
     const img = document.createElement('img');
     img.src = global.nuvioBrowser.runtime.getURL('icons/nuvio-provider-32.png');
     img.alt = '';
@@ -293,36 +304,26 @@
     return link;
   }
 
-  async function injectNuvio() {
+  function injectNuvio() {
     if (!isContextValid()) {
       teardown();
       return;
     }
 
-    const existing = document.getElementById(SHORTCUT_ID);
+    if (shortcutEnabled === null) return;
+    lastScanAt = performance.now();
+    const shortcut = document.getElementById(SHORTCUT_ID);
     const engine = getSearchEngine(window.location);
-    if (!engine) {
-      existing?.remove();
-      return;
-    }
-
-    const settings = global.NuvioStorage ? await global.NuvioStorage.getSettings() : {};
-    if (!isContextValid()) {
-      teardown();
-      return;
-    }
-
-    const media = settings.enableFabFallback !== false
+    const media = shortcutEnabled && engine
       ? extractMediaMetadata(engine, document, window.location.origin)
       : null;
 
     if (!media) {
-      document.getElementById(SHORTCUT_ID)?.remove();
+      shortcut?.remove();
       return;
     }
 
     const href = global.NuvioLauncher.buildWebUrl(media);
-    const shortcut = document.getElementById(SHORTCUT_ID);
     if (!shortcut) document.body.append(createShortcut(href));
     else if (shortcut.href !== href) shortcut.href = href;
   }
@@ -332,26 +333,47 @@
       teardown();
       return;
     }
-    if (debounceTimer) {
-      clearTimeout(debounceTimer);
-    }
-    debounceTimer = setTimeout(() => {
+    if (!shortcutEnabled || scanTimer !== null) return;
+    const delay = Math.max(0, SCAN_INTERVAL_MS - (performance.now() - lastScanAt));
+    scanTimer = setTimeout(() => {
+      scanTimer = null;
       injectNuvio();
-    }, 150);
+    }, delay);
+  }
+
+  async function refreshShortcutSetting() {
+    const request = ++settingsRead;
+    const settings = await global.NuvioStorage?.getSettings();
+    if (request !== settingsRead) return;
+    shortcutEnabled = settings?.enableFabFallback !== false;
+    injectNuvio();
+  }
+
+  function onSettingsChanged(changes, area) {
+    if ((area === 'sync' || area === 'local') && changes.enableFabFallback) {
+      void refreshShortcutSetting();
+    }
   }
 
   function init() {
     if (!isContextValid()) return;
 
-    scheduleInject();
-
-    observer = new MutationObserver(scheduleInject);
+    observer = new MutationObserver((records) => {
+      const shortcut = document.getElementById(SHORTCUT_ID);
+      const hasPageChange = records.some(({ target, addedNodes, removedNodes }) =>
+        !shortcut?.contains(target) && (removedNodes.length > 0 || addedNodes.length === 0 ||
+          Array.from(addedNodes).some((node) => node !== shortcut))
+      );
+      if (hasPageChange) scheduleInject();
+    });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     try {
-      global.nuvioBrowser?.raw?.storage?.onChanged?.addListener(scheduleInject);
+      global.nuvioBrowser?.raw?.storage?.onChanged?.addListener(onSettingsChanged);
     } catch (e) {
       // Ignore if context is already invalid
     }
+
+    void refreshShortcutSetting();
 
     let previousY = Math.max(0, window.scrollY);
     onScroll = () => {

@@ -18,7 +18,7 @@
 nuvio-google-search/
 ├── .github/
 │   └── workflows/
-│       └── build.yml               # Automated CI build workflow
+│       └── build.yml               # Automated CI build and release workflow
 ├── .gitignore                      # Git ignore patterns
 ├── AGENTS.md                       # Agent & developer instructions (this file)
 ├── LICENSE                         # MIT License
@@ -97,7 +97,7 @@ When a user clicks "Watch" or "Watch on Nuvio":
   - `div[data-attrid^="kc:/film/film:"]`
   - `div[data-attrid^="kc:/tv/tv_program:"]`
 - Use `.nuvio-injected` and `#nuvio-floating-action-pill` for the fixed shortcut. Mount it outside Google’s Watch row so provider controls keep their original layout.
-- Observe `document.body` with a debounced `MutationObserver` (150ms) to support dynamic single-page searches.
+- Scan once as soon as the shortcut setting is loaded. Coalesce dynamic page mutations with a 100 ms minimum interval between scans.
 
 ## Build and Validation Commands
 

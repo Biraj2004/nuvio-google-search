@@ -66,12 +66,12 @@ Clicking the Nuvio option initiates a direct web streaming pipeline:
 
 | Browser | Engine | Manifest Format | Notes |
 | :--- | :--- | :--- | :--- |
-| **Google Chrome** | Chromium | Manifest V3 | Load `extensions/nuvio-google-search-chromium-v1.1.0.zip` (`dist/chromium/`). |
-| **Brave Browser** | Chromium | Manifest V3 | Load `extensions/nuvio-google-search-chromium-v1.1.0.zip` (`dist/chromium/`). |
-| **Microsoft Edge** | Chromium | Manifest V3 | Load `extensions/nuvio-google-search-chromium-v1.1.0.zip` (`dist/chromium/`). |
-| **Opera / Opera GX** | Chromium | Manifest V3 | Load `extensions/nuvio-google-search-chromium-v1.1.0.zip` (`dist/chromium/`) and enable **Allow access to search page results** on `opera://extensions/`. |
-| **Vivaldi** | Chromium | Manifest V3 | Load `extensions/nuvio-google-search-chromium-v1.1.0.zip` (`dist/chromium/`). |
-| **Mozilla Firefox** | Gecko (109+) | Manifest V3 (Gecko MV3) | Load `extensions/nuvio-google-search-firefox-v1.1.0.zip` (`dist/firefox/`) via `about:debugging#/runtime/this-firefox`. |
+| **Google Chrome** | Chromium | Manifest V3 | Load [the Chromium ZIP](https://github.com/Biraj2004/nuvio-google-search/releases/latest) (`dist/chromium/`). |
+| **Brave Browser** | Chromium | Manifest V3 | Load [the Chromium ZIP](https://github.com/Biraj2004/nuvio-google-search/releases/latest) (`dist/chromium/`). |
+| **Microsoft Edge** | Chromium | Manifest V3 | Load [the Chromium ZIP](https://github.com/Biraj2004/nuvio-google-search/releases/latest) (`dist/chromium/`). |
+| **Opera / Opera GX** | Chromium | Manifest V3 | Load [the Chromium ZIP](https://github.com/Biraj2004/nuvio-google-search/releases/latest) (`dist/chromium/`) and enable **Allow access to search page results** on `opera://extensions/`. |
+| **Vivaldi** | Chromium | Manifest V3 | Load [the Chromium ZIP](https://github.com/Biraj2004/nuvio-google-search/releases/latest) (`dist/chromium/`). |
+| **Mozilla Firefox** | Gecko (109+) | Manifest V3 (Gecko MV3) | Load [the Firefox ZIP](https://github.com/Biraj2004/nuvio-google-search/releases/latest) (`dist/firefox/`) via `about:debugging#/runtime/this-firefox`. |
 
 ---
 
@@ -118,9 +118,9 @@ Search Query on Google / DuckDuckGo / Brave (Movie or Series)
 ## Quick Start & Installation
 
 ### Option A: Install from Pre-Built Packages
-Ready-to-use release archives with self-contained directory structures are located in [`extensions/`](extensions/):
-- **Chromium (Chrome, Brave, Edge, Opera, Vivaldi)**: Extract [`extensions/nuvio-google-search-chromium-v1.1.0.zip`](extensions/nuvio-google-search-chromium-v1.1.0.zip), open `chrome://extensions/` (or `edge://extensions/`, `brave://extensions/`, `opera://extensions/`), enable **Developer mode**, click **Load unpacked**, and select the extracted folder. In Opera, also enable **Allow access to search page results** on the extension card.
-- **Mozilla Firefox**: Extract [`extensions/nuvio-google-search-firefox-v1.1.0.zip`](extensions/nuvio-google-search-firefox-v1.1.0.zip), open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on...**, and select `manifest.json`.
+Download the current Chromium or Firefox ZIP from [GitHub Releases](https://github.com/Biraj2004/nuvio-google-search/releases/latest).
+- **Chromium (Chrome, Brave, Edge, Opera, Vivaldi)**: Extract the Chromium ZIP, open `chrome://extensions/` (or `edge://extensions/`, `brave://extensions/`, `opera://extensions/`), enable **Developer mode**, click **Load unpacked**, and select the extracted folder. In Opera, also enable **Allow access to search page results** on the extension card.
+- **Mozilla Firefox**: Extract the Firefox ZIP, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on...**, and select `manifest.json`.
 
 ### Option B: Build from Source
 
@@ -134,6 +134,10 @@ Ready-to-use release archives with self-contained directory structures are locat
    python scripts/build.py
    ```
 3. Load the generated distributions from `dist/chromium/` or `dist/firefox/`.
+
+### Automated releases
+
+A tested push to the default branch publishes the manifest version if its release does not already exist. Update `src/manifest.json` when preparing a new version. The workflow uploads both browser ZIPs and their SHA-256 checksums. Pull requests and manual dry runs build and test packages without publishing.
 
 Detailed browser-by-browser instructions are documented in the [Installation Guide](guide/installation.md).
 
