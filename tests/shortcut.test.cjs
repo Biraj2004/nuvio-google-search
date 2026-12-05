@@ -206,3 +206,178 @@ if (process.env.NUVIO_COMPARE_BASELINE) {
     assert.ok(measurements[1].reads < measurements[0].reads);
   });
 }
+
+test('Nuvio checks the active query cache and selects a verified Kitsu card over TMDB', () => {
+  const data = new Map();
+  const sessionStorage = {
+    get length() { return data.size; },
+    key: (i) => [...data.keys()][i],
+    getItem: (key) => data.get(key) ?? null,
+  };
+  const ctx = { sessionStorage };
+  runInNewContext(readFileSync(path.join(root, 'src/content/nuvio-web.js'), 'utf8'), ctx);
+  const R = ctx.NuvioWebResolver;
+  const kitsu = { id: 'kitsu:244', mediaType: 'tv', title: 'Bleach', year: '2004', addon: { meta: { id: 'kitsu:244' } } };
+  const tmdb = { id: 'tmdb:30984', mediaType: 'tv', title: 'Bleach', year: '2004', tmdbMovie: { id: 30984, media_type: 'tv' } };
+  const sections = [
+    { title: 'TMDB - Anime', kind: 'anime', items: [tmdb] },
+    { title: 'AIOMetadata - Anime', kind: 'addon', items: [kitsu] },
+  ];
+  const criteria = { query: 'Bleach', year: '2004', mediaType: 'tv', imdbId: 'tt0434665', tmdbMovie: tmdb.tmdbMovie };
+  const verified = new Set(['kitsu:244']);
+  assert.equal(R.findMatchingSectionItem(sections, { ...criteria, verifiedKitsuIds: verified })?.item.id, 'kitsu:244');
+  assert.equal(R.findMatchingSectionItem(sections, criteria)?.item.id, 'tmdb:30984');
+  assert.equal(R.findMatchingSectionItem(sections.slice(1), criteria), null);
+  data.set('nuvio:search:query:old:0:mixed', 'Bleach');
+  data.set('nuvio:search:sections:old:0:mixed', JSON.stringify({ sections: sections.slice(0, 1) }));
+  const old = R.snapshotSearchCaches();
+  assert.equal(R.readSearchResult('Bleach', old), null);
+  data.set('nuvio:search:query:active:0:mixed', 'Bleach');
+  data.set('nuvio:search:sections:active:0:mixed', JSON.stringify({ sections }));
+  assert.equal(R.readSearchResult('Bleach', old).sections[1].items[0].id, 'kitsu:244');
+  assert.equal(R.readSearchResult('Monster', old), null);
+
+  const button = (title, year) => ({
+    querySelector: () => null,
+    querySelectorAll: () => [{ textContent: title }, { textContent: year }],
+  });
+  const tmdbButton = button('Bleach', '2004 · Series');
+  const kitsuButton = button('Bleach', '2004 · Series');
+  const section = (label, buttons) => ({ getAttribute: () => label, querySelectorAll: () => buttons });
+  const view = { querySelectorAll: () => [section(sections[0].title, [tmdbButton]), section(sections[1].title, [kitsuButton])] };
+  assert.equal(R.findDomCardForMatch(view, R.findMatchingSectionItem(sections, { ...criteria, verifiedKitsuIds: verified }), sections), kitsuButton);
+  const duplicateRow = { querySelectorAll: () => [...view.querySelectorAll(), section(sections[1].title, [button('Bleach', '2004')])] };
+  assert.equal(R.findDomCardForMatch(duplicateRow, R.findMatchingSectionItem(sections, { ...criteria, verifiedKitsuIds: verified }), sections), null);
+});
+
+test('Nuvio refuses conflicting anime IDs, split cours, and ambiguous title fallbacks', () => {
+  const ctx = {};
+  runInNewContext(readFileSync(path.join(root, 'src/content/nuvio-web.js'), 'utf8'), ctx);
+  const R = ctx.NuvioWebResolver;
+  const criteria = { query: 'Bleach', year: '2004', mediaType: 'tv', imdbId: 'tt0434665', tmdbMovie: { id: 30984, media_type: 'tv', name: 'Bleach' } };
+  const payload = {
+    titles: { en: 'Bleach' },
+    mappings: { imdb_id: 'tt0434665', kitsu_id: 244, themoviedb_id: '30984', type: 'TV' },
+    episodes: { '1': { airDate: '2004-10-05' } },
+  };
+  const item = { id: 'kitsu:244', mediaType: 'tv', title: 'Bleach', year: '2004' };
+  assert.equal(R.isVerifiedKitsuMatch(payload, item, criteria), true);
+  assert.equal(R.isVerifiedKitsuMatch({ ...payload, titles: { en: 'Bleach: Thousand-Year Blood War' } }, item, criteria), false);
+  assert.equal(R.isVerifiedKitsuMatch({ ...payload, episodes: { '1': { airDate: '2022-10-10' } } }, item, criteria), false);
+  assert.equal(R.isVerifiedKitsuMatch({ ...payload, mappings: { ...payload.mappings, imdb_id: 'tt0434706' } }, item, criteria), false);
+  assert.equal(R.isVerifiedKitsuMatch(payload, { ...item, mediaType: 'movie' }, criteria), false);
+  assert.equal(R.isVerifiedKitsuMatch(payload, { ...item, addon: { meta: { imdb_id: 'tt0434706' } } }, criteria), false);
+  assert.equal(R.pickTmdbFindMatch({ movie_results: [{ id: 30984 }] }, criteria.imdbId, 'tv'), null);
+  assert.equal(R.pickTmdbFindMatch({ tv_results: [{ id: 30984, first_air_date: '2004-10-05' }] }, 'tt14986406', 'tv', '2022'), null);
+  const section = { title: 'Anime', kind: 'anime', items: [item, { ...item, id: 'kitsu:46903' }] };
+  assert.equal(R.findMatchingSectionItem([section], { ...criteria, verifiedKitsuIds: new Set(['kitsu:244', 'kitsu:46903']) }), null);
+  assert.equal(R.findMatchingSectionItem([section], { ...criteria, imdbId: null, tmdbMovie: null }), null);
+});
+
+
+function launchNuvioFixture({ query, imdbId, type, year, sections, fetchJson, storedByUser }) {
+  const clicks = [];
+  const requests = [];
+  const reads = new Map();
+  const search = '?' + new URLSearchParams({ q: query, imdb: imdbId, type, year });
+  const cacheKey = 'nuvio:search:sections:guest:0:mixed';
+  const queryKey = 'nuvio:search:query:guest:0:mixed';
+  class Input {
+    value = '';
+    dispatchEvent() {
+      reads.set(queryKey, this.value);
+      reads.set(cacheKey, JSON.stringify({ sections }));
+    }
+  }
+  const input = new Input();
+  const rows = sections.map((section) => ({
+    getAttribute: () => section.title,
+    querySelectorAll: () => section.items.map((item) => ({
+      querySelectorAll: () => [{ textContent: item.title }],
+      querySelector: (selector) => selector === '[data-media-type]' ? {
+        getAttribute: () => item.mediaType === 'tv' ? 'series' : 'movie',
+        parentElement: { querySelector: () => ({ textContent: item.year }) },
+      } : null,
+      click: () => clicks.push(item.id),
+    })),
+  }));
+  const ctx = {
+    AbortController, setTimeout, clearTimeout, URLSearchParams, Event,
+    HTMLInputElement: Input,
+    window: { HTMLInputElement: Input, location: { pathname: '/search', search } },
+    document: {
+      readyState: 'loading',
+      querySelector: (sel) => sel.includes('input') ? input : null,
+      querySelectorAll: () => rows,
+      addEventListener: (_event, fn) => { ctx.start = fn; },
+    },
+    sessionStorage: {
+      get length() { return reads.size; },
+      key: (i) => [...reads.keys()][i],
+      getItem: (key) => reads.get(key) ?? null,
+      setItem: (key, value) => reads.set(key, value),
+    },
+  };
+  ctx.window.fetch = async (url, options) => {
+    requests.push({ url, options });
+    if (storedByUser && url.includes('api.ani.zip')) input.value = storedByUser;
+    return { ok: true, json: async () => fetchJson(url) };
+  };
+  runInNewContext(readFileSync(path.join(root, 'src/content/nuvio-web.js'), 'utf8'), ctx);
+  return { start: ctx.start, clicks, requests };
+}
+
+test('the companion fills search and opens the intended Bleach, Monster, and Drive details cards', async () => {
+  for (const [query, imdbId, id, tmdb, year] of [
+    ['Bleach', 'tt0434665', 'kitsu:244', 30984, '2004'],
+    ['Monster', 'tt0434706', 'kitsu:10', 30981, '2004'],
+    ['Drive', 'tt6593054', 'tmdb:505225', 505225, '2019'],
+  ]) {
+    const anime = id.startsWith('kitsu:');
+    const type = anime ? 'series' : 'movie';
+    const item = anime ? { addon: { meta: { id } } } : { tmdbMovie: { id: tmdb, media_type: 'movie' } };
+    const fixture = launchNuvioFixture({
+      query, imdbId, type, year,
+      sections: [{
+        title: anime ? 'AIOMetadata - Anime' : 'TMDB - Search - Movies',
+        kind: anime ? 'addon' : 'movie',
+        items: [{ id, title: query, year, mediaType: anime ? 'tv' : 'movie', ...item }],
+      }],
+      fetchJson: (url) => url.includes('api.ani.zip')
+        ? {
+          titles: { en: query },
+          mappings: { kitsu_id: Number(id.slice(6)), imdb_id: imdbId, themoviedb_id: String(tmdb), type: 'TV' },
+          episodes: { '1': { airDate: year + '-10-05' } },
+        }
+        : anime
+          ? { tv_results: [{ id: tmdb, name: query, first_air_date: year + '-10-05' }] }
+          : { movie_results: [{ id: tmdb, title: query, release_date: year + '-11-01' }] },
+    });
+    await fixture.start();
+    assert.deepEqual(fixture.clicks, [id]);
+    assert.equal(fixture.requests.length, anime ? 2 : 1);
+    assert.equal(fixture.requests.at(-1).options.credentials, 'omit');
+    assert.equal(fixture.requests.at(-1).options.referrerPolicy, 'no-referrer');
+  }
+});
+
+test('the companion leaves results in place when verification fails or the user changes the query', async () => {
+  for (const storedByUser of [undefined, 'Monster']) {
+    const fixture = launchNuvioFixture({
+      query: 'Bleach', imdbId: 'tt0434665', type: 'series', year: '2004', storedByUser,
+      sections: [{
+        title: 'AIOMetadata - Anime', kind: 'addon',
+        items: [{ id: 'kitsu:244', title: 'Bleach', year: '2004', mediaType: 'tv', addon: {} }],
+      }],
+      fetchJson: (url) => url.includes('api.ani.zip') && storedByUser
+        ? {
+          titles: { en: 'Bleach' },
+          mappings: { kitsu_id: 244, imdb_id: 'tt0434665', type: 'TV' },
+          episodes: { '1': { airDate: '2004-10-05' } },
+        }
+        : null,
+    });
+    await fixture.start();
+    assert.deepEqual(fixture.clicks, []);
+  }
+});

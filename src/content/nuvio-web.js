@@ -10,10 +10,8 @@
   const SEARCH_INPUT_SELECTOR = "input[placeholder^='Search movies, series'], main input[type='text']";
   const CARD_BUTTON_SELECTOR = "button[aria-label^='View details for ']";
   const HANDLED_SEARCH_KEY = 'nuvioExtHandledSearch';
-  const PENDING_RELOAD_KEY = 'nuvioExtPendingReload';
-  const SEARCH_SECTIONS_KEY = 'lastSearchSectionsV2';
-  const LAST_QUERY_KEY = 'lastSearchQuery';
-  const LAST_OPENED_KEY = 'lastOpenedMovie';
+  const SEARCH_SECTIONS_PREFIX = 'nuvio:search:sections:';
+  const SEARCH_QUERY_PREFIX = 'nuvio:search:query:';
 
   function normalizeType(rawType) {
     if (!rawType) return null;
@@ -56,30 +54,18 @@
     return typeof path === 'string' && /^\/[a-zA-Z0-9_.\-/]+$/.test(path) ? path : undefined;
   }
 
-  function pickTmdbFindMatch(data, imdbId, preferredType) {
+  function pickTmdbFindMatch(data, imdbId, preferredType, year) {
     if (!data || typeof data !== 'object') return null;
     const movies = Array.isArray(data.movie_results) ? data.movie_results : [];
     const tv = Array.isArray(data.tv_results) ? data.tv_results : [];
 
-    let chosen = null;
-    let resolvedType = null;
+    const matches = preferredType === 'tv' ? tv : preferredType === 'movie' ? movies : [...movies, ...tv];
+    if (matches.length !== 1) return null;
+    const chosen = matches[0];
+    const resolvedType = tv.includes(chosen) ? 'tv' : 'movie';
 
-    if (preferredType === 'tv') {
-      if (tv[0]) {
-        chosen = tv[0];
-        resolvedType = 'tv';
-      } else if (movies[0]) {
-        chosen = movies[0];
-        resolvedType = 'movie';
-      }
-    } else if (movies[0]) {
-      chosen = movies[0];
-      resolvedType = 'movie';
-    } else if (tv[0]) {
-      chosen = tv[0];
-      resolvedType = 'tv';
-    }
-
+    const releaseYear = extractYear(chosen?.release_date || chosen?.first_air_date);
+    if (year && releaseYear && year !== releaseYear) return null;
     const numericId = Number(chosen?.id);
     if (!chosen || !Number.isInteger(numericId) || numericId <= 0) return null;
 
@@ -110,7 +96,7 @@
     }
     for (const fn of fetchers) {
       try {
-        const response = await fn(url, signal ? { signal } : undefined);
+        const response = await fn(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
         if (response && response.ok) {
           return await response.json();
         }
@@ -121,7 +107,7 @@
     return null;
   }
 
-  async function resolveImdbToTmdb(imdbId, preferredType) {
+  async function resolveImdbToTmdb(imdbId, preferredType, year) {
     if (!imdbId) return null;
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
@@ -129,7 +115,7 @@
     try {
       const url = `https://api.themoviedb.org/3/find/${encodeURIComponent(imdbId)}?api_key=${TMDB_API_KEY}&external_source=imdb_id`;
       const data = await safeFetchJson(url, controller ? controller.signal : null);
-      return data ? pickTmdbFindMatch(data, imdbId, preferredType) : null;
+      return data ? pickTmdbFindMatch(data, imdbId, preferredType, year) : null;
     } catch (e) {
       return null;
     } finally {
@@ -162,150 +148,172 @@
     return preferred.concat(fallback);
   }
 
-  function findMatchingSectionItem(sections, criteria) {
-    const ordered = orderSectionsByType(sections, criteria.tmdbMovie?.media_type || criteria.mediaType);
-    const targetTmdbId = criteria.tmdbMovie?.id ? String(criteria.tmdbMovie.id) : null;
-    const targetImdbId = criteria.imdbId ? criteria.imdbId.toLowerCase() : null;
+  function itemKitsuId(item) {
+    return /^(kitsu:[1-9]\d{0,9})$/.exec(String(item.id))?.[1] ?? null;
+  }
 
-    // 1. Exact ID match from TMDB /find or IMDb ID in addon catalog results
-    if (targetTmdbId || targetImdbId) {
-      for (const section of ordered) {
-        const items = Array.isArray(section?.items) ? section.items : [];
-        for (let i = 0; i < items.length; i++) {
-          const item = items[i];
-          if (!item) continue;
-          const itemTmdbId = item.tmdbMovie?.id != null ? String(item.tmdbMovie.id) : null;
-          const itemId = String(item.id || '').toLowerCase();
-          if (
-            (targetTmdbId && (itemTmdbId === targetTmdbId || itemId === `tmdb:${targetTmdbId}`)) ||
-            (targetImdbId && (itemId === targetImdbId || String(item.tmdbMovie?.imdb_id || '').toLowerCase() === targetImdbId))
-          ) {
-            return { section, item, index: i };
-          }
-        }
-      }
-    }
+  function itemImdbIds(item) {
+    const meta = item.addon?.meta;
+    return [item.id, item.tmdbMovie?.imdb_id, meta?.imdbId, meta?.imdb_id, meta?.ids?.imdb]
+      .map((value) => /^(?:imdb:)?(tt\d{5,12})$/i.exec(String(value))?.[1]?.toLowerCase())
+      .filter(Boolean);
+  }
 
-    // 2. High-confidence title + year + type fallback
-    const preferredType = criteria.tmdbMovie?.media_type || criteria.mediaType;
-    const targetYear = criteria.year || extractYear(criteria.tmdbMovie?.release_date || criteria.tmdbMovie?.first_air_date);
-    const targetTitles = new Set(
-      [criteria.query, criteria.tmdbMovie?.title, criteria.tmdbMovie?.name]
-        .map(normalizeTitle)
-        .filter(Boolean)
+  function itemMatchesType(item, section, type) {
+    const itemType = normalizeType(item.mediaType || item.addon?.type || item.tmdbMovie?.media_type);
+    return itemType ? !type || itemType === type : sectionMatchesType(section.title, section.kind, type);
+  }
+
+  function targetTitles(criteria) {
+    return new Set([criteria.query, criteria.tmdbMovie?.title, criteria.tmdbMovie?.name]
+      .map(normalizeTitle).filter(Boolean));
+  }
+
+  function targetYear(criteria) {
+    return criteria.year || extractYear(criteria.tmdbMovie?.release_date || criteria.tmdbMovie?.first_air_date);
+  }
+
+  function candidateItems(sections, criteria) {
+    const type = criteria.mediaType || criteria.tmdbMovie?.media_type;
+    return orderSectionsByType(sections, type).flatMap((section) =>
+      (Array.isArray(section.items) ? section.items : []).flatMap((item, index) =>
+        item && itemMatchesType(item, section, type) ? [{ section, item, index }] : []
+      )
     );
-    if (targetTitles.size === 0) return null;
+  }
 
-    const typeFiltered = ordered.filter((sec) => sectionMatchesType(sec?.title, sec?.kind, preferredType));
-    const candidates = [];
-    for (const section of typeFiltered) {
-      const items = Array.isArray(section?.items) ? section.items : [];
-      for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        if (!item) continue;
-        if (targetTitles.has(normalizeTitle(item.title))) {
-          candidates.push({ section, item, index: i });
-        }
-      }
-    }
+  function isVerifiedKitsuMatch(payload, item, criteria) {
+    const id = itemKitsuId(item);
+    const mapping = payload?.mappings;
+    const year = targetYear(criteria);
+    const titles = targetTitles(criteria);
+    if (!id || !criteria.imdbId || !year || mapping?.type !== 'TV' ||
+        (criteria.mediaType || criteria.tmdbMovie?.media_type) !== 'tv' ||
+        normalizeType(item.mediaType || item.addon?.type) !== 'tv' ||
+        id !== 'kitsu:' + mapping?.kitsu_id ||
+        criteria.imdbId !== mapping?.imdb_id ||
+        (criteria.tmdbMovie?.id && mapping?.themoviedb_id &&
+          String(criteria.tmdbMovie.id) !== String(mapping.themoviedb_id)) ||
+        itemImdbIds(item).some((imdbId) => imdbId !== criteria.imdbId)) return false;
 
-    const narrowed = targetYear
-      ? candidates.filter((c) => extractYear(c.item.year) === targetYear)
-      : candidates;
+    const itemYear = extractYear(item.year);
+    const premiereYear = extractYear(payload?.episodes?.['1']?.airDate);
+    return (!itemYear || itemYear === year) && premiereYear === year &&
+      titles.has(normalizeTitle(item.title)) &&
+      Object.values(payload?.titles || {}).some((title) => typeof title === 'string' && titles.has(normalizeTitle(title)));
+  }
 
-    if (narrowed.length === 0) return null;
+  function findMatchingSectionItem(sections, criteria) {
+    const candidates = candidateItems(sections, criteria).filter(({ item }) => {
+      const imdbIds = itemImdbIds(item);
+      return !criteria.imdbId || imdbIds.every((id) => id === criteria.imdbId);
+    });
 
-    const uniqueIds = new Set(narrowed.map((c) => c.item.tmdbMovie?.id || `${normalizeTitle(c.item.title)}:${extractYear(c.item.year)}`));
-    if (uniqueIds.size === 1) {
-      return narrowed.find((c) => Boolean(c.item.tmdbMovie)) || narrowed[0];
-    }
+    const kitsu = candidates.filter(({ item }) => criteria.verifiedKitsuIds?.has(itemKitsuId(item)));
+    if (new Set(kitsu.map(({ item }) => itemKitsuId(item))).size > 1) return null;
+    if (kitsu.length) return kitsu[0];
 
+    const exact = candidates.filter(({ item }) => {
+      if (itemKitsuId(item)) return false;
+      const expectedTmdb = criteria.tmdbMovie?.id;
+      return itemImdbIds(item).includes(criteria.imdbId) ||
+        (expectedTmdb && (String(item.tmdbMovie?.id) === String(expectedTmdb) || item.id === 'tmdb:' + expectedTmdb));
+    });
+    if (exact.length) return exact.find(({ item }) => item.addon) || exact[0];
+    if (criteria.imdbId || !criteria.mediaType || !targetYear(criteria)) return null;
+
+    const titles = targetTitles(criteria);
+    const narrowed = candidates.filter(({ item }) =>
+      titles.has(normalizeTitle(item.title)) && extractYear(item.year) === targetYear(criteria)
+    );
+    if (narrowed.length === 1) return narrowed[0];
     return null;
   }
 
-  function findDomCardForCriteria(root, criteria) {
-    if (!root) return null;
-    const preferredType = criteria.tmdbMovie?.media_type || criteria.mediaType;
-    const sections = Array.from(root.querySelectorAll('main section'));
-    const orderedSections = orderSectionsByType(
-      sections.map((el) => ({ el, title: el.getAttribute('aria-label') || '' })),
-      preferredType
-    );
-
-    // 1. Direct poster/backdrop path match from TMDB /find
-    const imagePath = criteria.tmdbMovie?.poster_path || criteria.tmdbMovie?.backdrop_path || '';
-    if (imagePath) {
-      for (const entry of orderedSections) {
-        const buttons = entry.el.querySelectorAll(CARD_BUTTON_SELECTOR);
-        for (const btn of buttons) {
-          const img = btn.querySelector('img');
-          if (img && img.src && img.src.endsWith(imagePath)) {
-            return btn;
-          }
-        }
-      }
-    }
-
-    // 2. Match via sessionStorage sections (covers titles without posters)
+  function snapshotSearchCaches() {
+    const entries = new Map();
     try {
-      const raw = sessionStorage.getItem(SEARCH_SECTIONS_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        const match = findMatchingSectionItem(parsed?.sections, criteria);
-        if (match) {
-          const secEntry = orderedSections.find((s) => s.title === match.section.title);
-          if (secEntry) {
-            const buttons = secEntry.el.querySelectorAll(CARD_BUTTON_SELECTOR);
-            if (match.item.posterUrl) {
-              for (const btn of buttons) {
-                const img = btn.querySelector('img');
-                if (img && img.src === match.item.posterUrl) return btn;
-              }
-            }
-            const indexedBtn = buttons[match.index];
-            if (indexedBtn) {
-              const titleText = indexedBtn.querySelector('p')?.textContent || '';
-              if (normalizeTitle(titleText) === normalizeTitle(match.item.title)) {
-                return indexedBtn;
-              }
-            }
-          }
-        }
+      for (let index = 0; index < sessionStorage.length; index++) {
+        const key = sessionStorage.key(index);
+        if (key?.startsWith(SEARCH_SECTIONS_PREFIX)) entries.set(key, sessionStorage.getItem(key));
       }
-    } catch (e) {
-      // Ignore malformed sessionStorage
-    }
+    } catch { /* Search stays usable without session storage. */ }
+    return entries;
+  }
 
-    // 3. Direct DOM fallback when IMDb lookup unavailable (title + year + type)
-    const targetYear = criteria.year || extractYear(criteria.tmdbMovie?.release_date || criteria.tmdbMovie?.first_air_date);
-    const targetTitles = new Set(
-      [criteria.query, criteria.tmdbMovie?.title, criteria.tmdbMovie?.name]
-        .map(normalizeTitle)
-        .filter(Boolean)
+  function readSearchResult(query, previousCaches) {
+    try {
+      const current = [...snapshotSearchCaches()].filter(([key, value]) =>
+        value !== previousCaches.get(key) &&
+        sessionStorage.getItem(SEARCH_QUERY_PREFIX + key.slice(SEARCH_SECTIONS_PREFIX.length)) === query
+      );
+      if (current.length !== 1) return null;
+      const [key, value] = current[0];
+      const { sections } = JSON.parse(value);
+      return Array.isArray(sections) && sections.length ? { key, value, sections } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function findDomCardForMatch(root, match, sections) {
+    if (!root || !match) return null;
+
+    // A row label is the only stable bridge between cached results and the rendered cards.
+    if (sections.filter(({ title }) => title === match.section.title).length !== 1) return null;
+    const rows = Array.from(root.querySelectorAll('main section'))
+      .filter((row) => row.getAttribute('aria-label') === match.section.title);
+    if (rows.length !== 1) return null;
+
+    const buttons = rows[0].querySelectorAll(CARD_BUTTON_SELECTOR);
+    if (buttons.length !== match.section.items.length) return null;
+    const card = buttons[match.index];
+    if (!card) return null;
+    const fields = card.querySelectorAll('p');
+    const badge = card.querySelector('[data-media-type]');
+    const subtitle = badge?.parentElement?.querySelector('span:not([data-media-type])') ?? fields[1];
+    const year = extractYear(match.item.year);
+    const itemType = normalizeType(match.item.mediaType || match.item.addon?.type || match.item.tmdbMovie?.media_type);
+    if (normalizeTitle(fields[0]?.textContent) !== normalizeTitle(match.item.title) ||
+        (year && extractYear(subtitle?.textContent) !== year) ||
+        (badge && itemType && normalizeType(badge.getAttribute('data-media-type')) !== itemType)) return null;
+
+    // Two visually indistinguishable items cannot be safely bound to cached indices.
+    const sameLabel = match.section.items.filter((item) =>
+      normalizeTitle(item.title) === normalizeTitle(match.item.title) && extractYear(item.year) === year
     );
-    if (targetTitles.size === 0) return null;
+    return sameLabel.length === 1 ? card : null;
+  }
 
-    const matchingSections = orderedSections.filter((s) => sectionMatchesType(s.title, null, preferredType));
-    const candidates = [];
-    for (const entry of matchingSections) {
-      const buttons = entry.el.querySelectorAll(CARD_BUTTON_SELECTOR);
-      for (const btn of buttons) {
-        const paragraphs = btn.querySelectorAll('p');
-        const cardTitle = paragraphs[0]?.textContent || '';
-        const cardYear = extractYear(paragraphs[1]?.textContent || '');
-        if (!targetTitles.has(normalizeTitle(cardTitle))) continue;
-        if (targetYear && cardYear !== targetYear) continue;
-        candidates.push({ btn, title: normalizeTitle(cardTitle), year: cardYear });
+  async function verifyKitsuCandidates(sections, criteria) {
+    const type = criteria.mediaType || criteria.tmdbMovie?.media_type;
+    const year = targetYear(criteria);
+    if (!criteria.imdbId || type !== 'tv' || !year) return new Set();
+
+    const titles = targetTitles(criteria);
+    const items = new Map();
+    for (const { item } of candidateItems(sections, criteria)) {
+      const id = itemKitsuId(item);
+      const itemYear = extractYear(item.year);
+      if (item.addon && id && (!itemYear || itemYear === year) && titles.has(normalizeTitle(item.title))) {
+        if (!items.has(id)) items.set(id, []);
+        items.get(id).push(item);
       }
     }
+    if (items.size === 0 || items.size > 4) return new Set();
 
-    if (candidates.length === 1) return candidates[0].btn;
-    if (candidates.length > 1 && targetYear) {
-      const uniqueKeys = new Set(candidates.map((c) => `${c.title}:${c.year}`));
-      if (uniqueKeys.size === 1) return candidates[0].btn;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    try {
+      const checked = await Promise.all([...items].map(async ([id, matches]) => {
+        const payload = await safeFetchJson('https://api.ani.zip/mappings?kitsu_id=' + id.slice(6), controller.signal);
+        return { id, available: Boolean(payload?.mappings), verified: matches.every((item) => isVerifiedKitsuMatch(payload, item, criteria)) };
+      }));
+      if (checked.some(({ available }) => !available)) return new Set();
+      return new Set(checked.filter(({ verified }) => verified).map(({ id }) => id));
+    } finally {
+      clearTimeout(timer);
     }
-
-    return null;
   }
 
   function setReactInputValue(input, value) {
@@ -338,11 +346,6 @@
 
     const searchString = window.location.search;
     try {
-      if (sessionStorage.getItem(PENDING_RELOAD_KEY) === searchString) {
-        sessionStorage.removeItem(PENDING_RELOAD_KEY);
-        markHandled(searchString);
-        return;
-      }
       if (sessionStorage.getItem(HANDLED_SEARCH_KEY) === searchString) {
         return;
       }
@@ -360,7 +363,7 @@
 
     // Start IMDb -> TMDB lookup immediately in parallel with Nuvio Web hydration
     const tmdbPromise = launch.imdbId
-      ? resolveImdbToTmdb(launch.imdbId, launch.mediaType)
+      ? resolveImdbToTmdb(launch.imdbId, launch.mediaType, launch.year)
       : Promise.resolve(null);
 
     let searchQuery = launch.query;
@@ -370,19 +373,7 @@
     }
     if (!searchQuery) return;
 
-    // Clear stale previous session results if query changed or a targeted launch starts
-    try {
-      const prevQuery = sessionStorage.getItem(LAST_QUERY_KEY);
-      if (prevQuery !== searchQuery) {
-        sessionStorage.removeItem(LAST_OPENED_KEY);
-        sessionStorage.removeItem(SEARCH_SECTIONS_KEY);
-      } else if (launch.imdbId || launch.year || launch.mediaType) {
-        sessionStorage.removeItem(LAST_OPENED_KEY);
-      }
-      sessionStorage.setItem(LAST_QUERY_KEY, searchQuery);
-    } catch (e) {
-      // Ignore sessionStorage restrictions
-    }
+    const previousCaches = snapshotSearchCaches();
 
     // Populate search input once mounted
     let inputAttempts = 0;
@@ -418,87 +409,37 @@
       tmdbMovie
     };
 
-    // Wait for search cards to appear and auto-open the exact match
-    await new Promise((resolve) => {
-      let finished = false;
-      let sawCards = false;
-      let observer = null;
-      let checkTimer = null;
-      let maxTimer = null;
+    // The scoped cache is published when the add-on search finishes.
+    const deadline = Date.now() + 8000;
+    const stillOnSearch = () => window.location.search === searchString &&
+      window.location.pathname.replace(/\/$/, '') === '/search' &&
+      document.querySelector(SEARCH_INPUT_SELECTOR)?.value.trim() === searchQuery &&
+      !document.querySelector("[role='dialog']");
 
-      const finish = () => {
-        if (finished) return;
-        finished = true;
-        if (observer) observer.disconnect();
-        if (checkTimer) clearInterval(checkTimer);
-        if (maxTimer) clearTimeout(maxTimer);
-        markHandled(searchString);
-        resolve();
-      };
-
-      const tryMatchOrFallback = (allowReloadFallback) => {
-        if (finished) return;
-
-        // Respect user interaction: abort if modal already open or query changed
-        if (document.querySelector("[role='dialog']")) {
-          finish();
-          return;
-        }
-        const input = document.querySelector(SEARCH_INPUT_SELECTOR);
-        if (input && input.value && input.value.trim() !== searchQuery) {
-          finish();
-          return;
+    let verifiedResult = null;
+    while (stillOnSearch() && Date.now() < deadline) {
+      const result = readSearchResult(searchQuery, previousCaches);
+      if (result && !isSearchInFlight()) {
+        if (verifiedResult?.key !== result.key || verifiedResult?.value !== result.value) {
+          criteria.verifiedKitsuIds = await verifyKitsuCandidates(result.sections, criteria);
+          verifiedResult = result;
         }
 
-        const matchedCard = findDomCardForCriteria(document, criteria);
-        if (matchedCard) {
-          finish();
-          matchedCard.click();
-          return;
-        }
-
-        const hasCards = Boolean(document.querySelector(CARD_BUTTON_SELECTOR));
-        if (hasCards) sawCards = true;
-
-        if (allowReloadFallback && criteria.tmdbMovie && (sawCards || !isSearchInFlight())) {
-          // Title was not in the top search cards; preload lastOpenedMovie once for mount
-          try {
-            sessionStorage.setItem(LAST_QUERY_KEY, searchQuery);
-            sessionStorage.setItem(LAST_OPENED_KEY, JSON.stringify(criteria.tmdbMovie));
-            sessionStorage.setItem(PENDING_RELOAD_KEY, searchString);
-            finished = true;
-            if (observer) observer.disconnect();
-            if (checkTimer) clearInterval(checkTimer);
-            if (maxTimer) clearTimeout(maxTimer);
-            window.location.reload();
-            resolve();
-            return;
-          } catch (e) {
-            // Fall through to finish
+        if (!stillOnSearch()) break;
+        const active = readSearchResult(searchQuery, previousCaches);
+        if (active?.key === result.key && active?.value === result.value) {
+          const match = findMatchingSectionItem(result.sections, criteria);
+          if (!match) break;
+          const card = findDomCardForMatch(document, match, result.sections);
+          if (card) {
+            card.click();
+            break;
           }
         }
-      };
-
-      tryMatchOrFallback(false);
-      if (finished) return;
-
-      const root = document.querySelector('main') || document.body;
-      observer = new MutationObserver(() => tryMatchOrFallback(false));
-      observer.observe(root, { childList: true, subtree: true });
-
-      const startTime = Date.now();
-      checkTimer = setInterval(() => {
-        const elapsed = Date.now() - startTime;
-        // Once search settles (has cards or spinner stops after debounce) allow fallback
-        const settled = elapsed > 1800 && !isSearchInFlight() && (sawCards || elapsed > 3500);
-        tryMatchOrFallback(settled);
-      }, 250);
-
-      maxTimer = setTimeout(() => {
-        tryMatchOrFallback(true);
-        finish();
-      }, 7000);
-    });
+      }
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+    markHandled(searchString);
   }
 
   global.NuvioWebResolver = {
@@ -509,7 +450,10 @@
     pickTmdbFindMatch,
     sectionMatchesType,
     findMatchingSectionItem,
-    findDomCardForCriteria
+    findDomCardForMatch,
+    isVerifiedKitsuMatch,
+    snapshotSearchCaches,
+    readSearchResult
   };
 
   if (typeof document !== 'undefined' && typeof window !== 'undefined') {

@@ -41,7 +41,7 @@ When Google Search, DuckDuckGo, or Brave Search shows a movie or TV panel, **Nuv
 
 Clicking the Nuvio option initiates a direct web streaming pipeline:
 1. **Direct Web Launch**: Immediately opens the title inside the [Nuvio Web client](https://nuvio-web-enhanced-rho.vercel.app/) in a new browser tab with `q`, `imdb`, `type`, and `year` context.
-2. **Exact Auto-Open**: The companion script triggers search, resolves the exact match via IMDb ID / TMDB lookup (with year and media type fallback), and opens the exact detail modal automatically.
+2. **Exact Auto-Open**: The companion script searches and opens a verified IMDb or TMDB match. For Kitsu series, it checks the public Kitsu ID through [AniZip](https://ani.zip/) and opens the matched add-on card. Ambiguous results stay open for you to choose.
 3. **Zero Friction**: No Windows desktop application schemes, no detection timeouts, and no in-page permission popups.
 
 ---

@@ -66,7 +66,7 @@ The Nuvio for Google Search extension integrates Nuvio streaming access into Goo
 ### 3. Companion Content Script (`src/content/nuvio-web.js`)
 - Activates on `https://nuvio-web-enhanced-rho.vercel.app/search*`.
 - Parses incoming launch parameters (`q`, `imdb`, `type`, `year`).
-- Populates `sessionStorage.lastSearchQuery`, triggers search input dispatch, resolves exact IMDb/TMDB or `year + type` matches, and automatically opens the target `MovieDetails` modal (with a one-time `lastOpenedMovie` preload fallback if the title is outside the top search cards).
+- Fills the search input and matches cards against the freshly completed, scoped search results. Exact IMDb or TMDB IDs identify standard titles. For Kitsu series, [AniZip](https://ani.zip/) verifies the public Kitsu ID against IMDb, media type, title, and the premiere year before the extension opens the add-on card. A plain title link can auto-open only when title, year, and media type identify one result. Ambiguous results stay visible for manual selection.
 
 ### 4. Storage & Preference Layer (`src/utils/storage.js`)
 - Wraps `chrome.storage.sync` with automatic fallback to `chrome.storage.local`.
