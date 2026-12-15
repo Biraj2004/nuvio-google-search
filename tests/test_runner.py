@@ -172,6 +172,7 @@ class TestRunner:
             'https://search.brave.com/search*'
         ]
         nuvio_search = ['https://nuvio-web-enhanced-rho.vercel.app/search*']
+        nuvio_status = ['https://nuvio-web-enhanced-rho.vercel.app/*']
         script_matches = {
             filename: entry.get('matches')
             for entry in manifest.get('content_scripts', [])
@@ -179,9 +180,13 @@ class TestRunner:
             if filename.startswith('content/')
         }
         self.log(
-            script_matches == {'content/google.js': search_matches, 'content/nuvio-web.js': nuvio_search}
-            and len(manifest.get('content_scripts', [])) == 2,
-            "Content scripts are scoped to Google, DuckDuckGo, Brave Search, and Nuvio Web Enhanced search",
+            script_matches == {
+                'content/google.js': search_matches,
+                'content/nuvio-web.js': nuvio_search,
+                'content/status.js': nuvio_status,
+            }
+            and len(manifest.get('content_scripts', [])) == 3,
+            "Content scripts are scoped to Google, DuckDuckGo, Brave Search, and Nuvio Web Enhanced",
             str(script_matches)
         )
         self.log(
@@ -460,6 +465,57 @@ class TestRunner:
         else:
             self.log(False, "Nuvio Web resolver unit tests", res2.stderr)
 
+        status_script = """
+        const fs = require('fs');
+        const vm = require('vm');
+        const assert = require('assert');
+        const crypto = require('crypto');
+
+        function setupStatusContext(useBrowserApi) {
+          const posted = [];
+          const origin = 'https://nuvio-web-enhanced-rho.vercel.app';
+          const page = new EventTarget();
+          page.location = { origin };
+          page.postMessage = (data, target) => posted.push({ data, target });
+          const globals = { window: page };
+          if (useBrowserApi) {
+            globals.browser = { runtime: { getManifest: () => ({ version: '1.2.2' }) } };
+          } else {
+            globals.chrome = { runtime: { getManifest: () => ({ version: '1.2.2' }) } };
+          }
+          const code = fs.readFileSync('src/content/status.js', 'utf8');
+          vm.runInNewContext(code, globals);
+          return { page, posted, origin };
+        }
+
+        for (const useBrowserApi of [false, true]) {
+          const { page, posted, origin } = setupStatusContext(useBrowserApi);
+          const id = crypto.randomUUID();
+          const dispatch = (data, eventOrigin, source = page) => {
+            const event = new MessageEvent('message', { origin: eventOrigin, data });
+            Object.defineProperty(event, 'source', { value: source });
+            page.dispatchEvent(event);
+          };
+          dispatch({ type: 'nuvio:search-status-request', id }, 'https://other.example');
+          dispatch({ type: 'nuvio:search-status-request', id }, origin, {});
+          dispatch({ type: 'nuvio:search-status-request', id: 'bad-id' }, origin);
+          assert.strictEqual(posted.length, 0);
+          dispatch({ type: 'nuvio:search-status-request', id }, origin);
+          assert.strictEqual(posted.length, 1);
+          assert.strictEqual(posted[0].target, origin);
+          assert.deepStrictEqual(
+            JSON.parse(JSON.stringify(posted[0].data)),
+            { type: 'nuvio:search-status-response', id, version: '1.2.2' }
+          );
+        }
+        console.log('ALL_STATUS_TESTS_OK');
+        """
+        res_status = subprocess.run(['node', '-e', status_script], capture_output=True, text=True)
+        if res_status.returncode == 0 and 'ALL_STATUS_TESTS_OK' in res_status.stdout:
+            self.log(True, "Status script confirms extension version only for same-page UUID requests")
+        else:
+            self.log(False, "Status script unit tests", res_status.stderr)
+
         unsafe_sinks = []
         unsafe_re = re.compile(r'\b(innerHTML|outerHTML|insertAdjacentHTML|eval\s*\(|new\s+Function\s*\(|document\.write\s*\()')
         for r, _, fs in os.walk(SRC_DIR):
@@ -702,7 +758,7 @@ class TestRunner:
 
                 has_manifest = f"{expected_subfolder}/manifest.json" in namelist
                 self.log(has_manifest, f"{arch_name} contains manifest.json at subfolder root")
-                self.log(len(namelist) == 24, f"{arch_name} contains exactly 24 packaged extension assets (actual: {len(namelist)})")
+                self.log(len(namelist) == 25, f"{arch_name} contains exactly 25 packaged extension assets (actual: {len(namelist)})")
 
     # --------------------------------------------------------------------------
     # 6. Zero-Emoji Compliance

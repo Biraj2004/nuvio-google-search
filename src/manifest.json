@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Nuvio for Google Search",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Adds a Watch on Nuvio shortcut to Google, DuckDuckGo, and Brave Search and opens titles directly in Nuvio Web.",
   "author": "Nuvio Community",
   "homepage_url": "https://nuvio-web-enhanced-rho.vercel.app/",
@@ -46,6 +46,15 @@
         "content/google.css"
       ],
       "run_at": "document_end"
+    },
+    {
+      "matches": [
+        "https://nuvio-web-enhanced-rho.vercel.app/*"
+      ],
+      "js": [
+        "content/status.js"
+      ],
+      "run_at": "document_start"
     },
     {
       "matches": [
