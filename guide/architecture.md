@@ -6,49 +6,9 @@ The Nuvio for Google Search extension integrates Nuvio streaming access into Goo
 
 ## System Architecture
 
-```
-+--------------------------------------------------------------------------------+
-|                                 Google Search SERP                             |
-|                                                                                |
-|   +------------------------------------------------------------------------+   |
-|   |                       Google Knowledge Panel                           |   |
-|   |   +-------------------+  +--------------------+  +-----------------+   |   |
-|   |   | Movie / TV Title  |  | IMDb Link          |  | Subtitle Info   |   |   |
-|   |   | (data-attrid)     |  | (tt\d+)            |  | (Year / Type)   |   |   |
-|   |   +-------------------+  +--------------------+  +-----------------+   |   |
-|   |                                    |                      |            |   |
-|   +------------------------------------|----------------------|------------+   |
-|                                        v                      v                |
-|                           [Floating Watch on Nuvio Shortcut]                  |
-|                                        \                      /                |
-+-----------------------------------------\--------------------/-----------------+
-                                           \                  /
-                                            v                v
-                                      +----------------------------+
-                                      |     Content Controller     |
-                                      |    (content/google.js)     |
-                                      +----------------------------+
-                                                    |
-                                                    v
-                                      +----------------------------+
-                                      |     Direct Web Launcher    |
-                                      | (utils/protocol-launcher.js|
-                                      +----------------------------+
-                                                    |
-                                                    v
-                                      +----------------------------+
-                                      |      Open New Tab          |
-                                      |   Nuvio Web Search URL     |
-                                      |https://nuvio-web-enhanced-rho.vercel.app|
-                                      +----------------------------+
-                                                    |
-                                                    v
-                                      +----------------------------+
-                                      |  Web Companion Controller  |
-                                      |   (content/nuvio-web.js)   |
-                                      +----------------------------+
-                                      Auto-fills & executes search
-```
+<p align="center">
+  <img src="../assets/diagrams/search-launch-flow.svg" alt="Nuvio for Google Search Architecture Flow" width="880" />
+</p>
 
 ## Component Breakdown
 
@@ -68,13 +28,17 @@ The Nuvio for Google Search extension integrates Nuvio streaming access into Goo
 - Parses incoming launch parameters (`q`, `imdb`, `type`, `year`).
 - Fills the search input and matches cards against the freshly completed, scoped search results. Exact IMDb or TMDB IDs identify standard titles. For Kitsu series, [AniZip](https://ani.zip/) verifies the public Kitsu ID against IMDb, media type, title, and the premiere year before the extension opens the add-on card. A plain title link can auto-open only when title, year, and media type identify one result. Ambiguous results stay visible for manual selection.
 
-### 4. Storage & Preference Layer (`src/utils/storage.js`)
+### 4. Status Version Responder (`src/content/status.js`)
+- Runs on `https://nuvio-web-enhanced-rho.vercel.app/*` at `document_start`.
+- Listens only for same-page requests carrying a matching request UUID from the Nuvio Web **Extensions** page and replies with `chrome.runtime.getManifest().version`, enabling exact installed version display without background workers or broad permissions.
+
+### 5. Storage & Preference Layer (`src/utils/storage.js`)
 - Wraps `chrome.storage.sync` with automatic fallback to `chrome.storage.local`.
 - Directly accessible from content scripts, popup, and options page without requiring a background service worker.
 - Persists user preferences:
   - `enableFabFallback`: `true`.
   - `autoSearchWeb`: `true`.
 
-### 5. User Interface Panels
+### 6. User Interface Panels
 - **Popup (`src/popup/`)**: Displays active extension status, current target URL, direct "Open Nuvio Web" button, and settings access.
 - **Options (`src/options/`)**: Toggles for showing the floating Google Search shortcut (`enableFabFallback`) and auto-triggering search on Nuvio Web (`autoSearchWeb`).

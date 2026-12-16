@@ -1,0 +1,59 @@
+<svg role="img" aria-labelledby="ngs-flow-title ngs-flow-desc" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" width="960" height="430">
+  <title id="ngs-flow-title">Nuvio for Google Search Pipeline</title>
+  <desc id="ngs-flow-desc">How the browser extension extracts movie and series metadata on Google, DuckDuckGo, and Brave Search, launches Nuvio Web Enhanced, verifies Kitsu anime matches via AniZip, and reports its version on the Extensions page.</desc>
+  <defs>
+    <marker id="ngs-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#17373a"/>
+    </marker>
+    <marker id="ngs-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#176357"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="960" height="430" rx="16" fill="#f4f8f6"/>
+  <rect x="16" y="16" width="928" height="398" rx="14" fill="#fbfdfb" stroke="#cbd9d3" stroke-width="1.5"/>
+
+  <text x="480" y="50" text-anchor="middle" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" fill="#17373a">Nuvio for Google Search (v1.2.2): One-Click Web Pipeline</text>
+  <text x="480" y="72" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="13" fill="#4b6461">Zero background service worker · Zero external runtime dependencies · Chromium &amp; Firefox MV3</text>
+
+  <!-- Step 1: Search Engines -->
+  <rect x="44" y="106" width="248" height="136" rx="10" fill="#eef5f2" stroke="#176357" stroke-width="1.5"/>
+  <text x="168" y="134" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="700" fill="#17373a">1. Search Panel Detection</text>
+  <text x="168" y="156" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="12" fill="#4b6461">www.google.com/search</text>
+  <text x="168" y="174" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="12" fill="#4b6461">duckduckgo.com · search.brave.com</text>
+  <text x="168" y="198" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="11.5" fill="#17373a">Extracts title, year, type &amp; IMDb ttID</text>
+  <text x="168" y="224" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#176357">src/content/google.js</text>
+
+  <line x1="292" y1="174" x2="348" y2="174" stroke="#17373a" stroke-width="1.8" marker-end="url(#ngs-arr)"/>
+
+  <!-- Step 2: Watch Button -->
+  <rect x="352" y="106" width="256" height="136" rx="10" fill="#152c2e"/>
+  <text x="480" y="134" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="700" fill="#ffffff">2. Direct Web Launch</text>
+  <text x="480" y="157" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="12" fill="#b7ded3">Floating "Watch on Nuvio" shortcut</text>
+  <text x="480" y="179" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="11.5" fill="#8fd3c2">Opens Nuvio Web /search with params</text>
+  <text x="480" y="199" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10.5" fill="#b7ded3">?q=...&amp;imdb=...&amp;type=...&amp;year=...</text>
+  <text x="480" y="224" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#8fd3c2">src/utils/protocol-launcher.js</text>
+
+  <line x1="608" y1="174" x2="664" y2="174" stroke="#176357" stroke-width="1.8" marker-end="url(#ngs-teal)"/>
+
+  <!-- Step 3: Companion Auto-Open -->
+  <rect x="668" y="106" width="248" height="136" rx="10" fill="#e7f5ef" stroke="#176357" stroke-width="1.5"/>
+  <text x="792" y="134" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="700" fill="#114f45">3. Exact Detail Auto-Open</text>
+  <text x="792" y="156" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="12" fill="#17373a">Populates Nuvio Web Search input</text>
+  <text x="792" y="176" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="11.5" fill="#17373a">Matches IMDb / TMDB / Year / Type</text>
+  <text x="792" y="196" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="11.5" fill="#176357">Verifies Kitsu ID via AniZip API</text>
+  <text x="792" y="224" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#114f45">src/content/nuvio-web.js</text>
+
+  <!-- Bottom Row: Status Responder + Ecosystem -->
+  <rect x="44" y="274" width="424" height="114" rx="12" fill="#ffffff" stroke="#17373a" stroke-width="1.8"/>
+  <text x="256" y="302" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="700" fill="#17373a">4. Extensions Page Detection (v1.2.2)</text>
+  <text x="256" y="324" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="12" fill="#4b6461">Responds to same-page UUID pings on nuvio-web-enhanced-rho.vercel.app</text>
+  <text x="256" y="346" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="11.5" fill="#176357">Displays exact installed version vs red "Not installed" indicator</text>
+  <text x="256" y="369" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#17373a">src/content/status.js (only storage permission requested)</text>
+
+  <rect x="492" y="274" width="424" height="114" rx="12" fill="#eef5f2" stroke="#176357" stroke-width="1.8"/>
+  <text x="704" y="302" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="700" fill="#114f45">5. Full Nuvio Streaming Stack</text>
+  <text x="704" y="324" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="12" fill="#17373a">NuvioWebEnhanced renders UI, streams, MPV handoff &amp; library sync</text>
+  <text x="704" y="346" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="11.5" fill="#17373a">UNI-Metadata-Sync supplies unified catalogs, anime &amp; +1 TBA rosters</text>
+  <text x="704" y="369" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="11.5" fill="#176357">UnifiedPoster supplies clean textless art, transparent logos &amp; stills</text>
+</svg>

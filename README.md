@@ -8,7 +8,7 @@
 
 Directly opens titles in **[Nuvio Web Enhanced](https://nuvio-web-enhanced-rho.vercel.app/)** (`https://nuvio-web-enhanced-rho.vercel.app/`) with exact title resolution, zero desktop app requirements, and zero popups.
 
-[![Version: 1.1.0](https://img.shields.io/badge/Version-1.1.0-111111?style=flat-square)](src/manifest.json)
+[![Version: 1.2.2](https://img.shields.io/badge/Version-1.2.2-111111?style=flat-square)](src/manifest.json)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-111111?style=flat-square&logo=googlechrome&logoColor=white)](src/manifest.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-111111?style=flat-square)](LICENSE)
 [![Search Engines](https://img.shields.io/badge/Search-Google%20|%20DuckDuckGo%20|%20Brave-111111?style=flat-square)](#where-it-works)
@@ -80,6 +80,7 @@ Clicking the Nuvio option initiates a direct web streaming pipeline:
 - **Multi-Engine Knowledge Panel Integration**: Works on Google Search, DuckDuckGo, and Brave Search while keeping native search controls intact.
 - **Direct Web Navigation & Exact Detail Open**: Opens `https://nuvio-web-enhanced-rho.vercel.app/` and resolves ambiguous titles (such as `King (2026)`) directly to their detail modal.
 - **Companion Auto-Search**: React-compatible automated input dispatch triggers search immediately upon landing on Nuvio Web.
+- **Live Extension Status & Version Detection**: `src/content/status.js` responds to same-page UUID checks on Nuvio Web's Extensions page so users see their exact installed version vs missing status.
 - **No Popups or Prompts**: Clean, instant one-click streaming experience without dialogs or background scroll interference.
 - **Cross-Browser Engine Support**: Manifest V3 compliant across Chromium (Chrome, Brave, Opera, Microsoft Edge, Vivaldi) and Gecko (Mozilla Firefox).
 - **Zero Runtime Dependencies**: Written entirely in vanilla JavaScript (ES6+), standard WebExtension APIs, and pure CSS.
@@ -90,28 +91,17 @@ Clicking the Nuvio option initiates a direct web streaming pipeline:
 
 ## How It Works
 
-```
-Search Query on Google / DuckDuckGo / Brave (Movie or Series)
-                  │
-                  ▼
-   Media Panel Detected (Title, Year, Type, IMDb ID)
-                  │
-                  ▼
-       [Watch on Nuvio] Button
-                  │
-                  ▼
-       Direct Web Launch (One-Click)
-                  │
-                  ▼
-       Open Nuvio Web Enhanced in New Tab
-       (https://nuvio-web-enhanced-rho.vercel.app/search?q=...&imdb=...&type=...&year=...)
-                  │
-                  ▼
-       Companion Script Resolves Exact Match
-                  │
-                  ▼
-       Opens Exact Movie / Series Detail Modal
-```
+<p align="center">
+  <img src="assets/diagrams/search-launch-flow.svg" alt="Nuvio for Google Search Web Launch and Status Pipeline" width="880" />
+</p>
+
+## Companion Nuvio Ecosystem
+
+| Project | Role | Integration |
+| :--- | :--- | :--- |
+| **[Nuvio Web Enhanced](https://github.com/Biraj2004/nuvio-web-enhanced)** | Next.js web client & multi-engine player | Receives `?q=&imdb=&type=&year=` launches, opens exact details, and checks extension version on `/extensions`. |
+| **[UnifiedMeta (`UNI-Metadata-Sync`)](https://github.com/Biraj2004/UNI-Metadata-Sync)** | Cloudflare-native AIOMetadata + AniSync gateway | Supplies the unified Kitsu, IMDb, and TMDB catalogs and UTC-safe `+1 TBA` episode rosters inside Nuvio Web. |
+| **[UnifiedPoster](https://github.com/Biraj2004/Unified-Poster--Addon)** | Free Cloudflare artwork, logo & still engine | Keeps anime split-cour posters, clearlogos, and episode stills clean when paired with UnifiedMeta. |
 
 ---
 
@@ -150,6 +140,7 @@ Detailed browser-by-browser instructions are documented in the [Installation Gui
 | `https://www.google.com/search*` | Detects movie and TV Knowledge Panels on Google Search and displays the floating shortcut. |
 | `https://duckduckgo.com/*` | Detects movie and TV About/infobox panels on DuckDuckGo Search and displays the floating shortcut. |
 | `https://search.brave.com/search*` | Detects movie and TV infobox panels on Brave Search and displays the floating shortcut. |
+| `https://nuvio-web-enhanced-rho.vercel.app/*` | Confirms the installed extension version for same-page pings on the Nuvio Web Extensions page (`src/content/status.js`). |
 | `https://nuvio-web-enhanced-rho.vercel.app/search*` | Opens the title search, resolves exact matches, and opens the detail modal when Auto-Search is enabled. |
 
 The browser lists site access by origin. The scripts run on the search pages described above. The extension uses the browser’s `storage` permission for its settings. If your regional Google URL stays on its own domain, search from [Google Search](https://www.google.com/) to use the extension.
@@ -186,14 +177,17 @@ Comprehensive technical documentation is maintained in the [`guide/`](guide/) di
 
 ```
 nuvio-google-search/
-├── .github/workflows/build.yml     # Automated CI packaging and testing
+├── .github/workflows/build.yml     # Automated CI packaging, testing, and GitHub Releases
 ├── AGENTS.md                       # Developer & AI Agent instructions
 ├── LICENSE                         # MIT License
 ├── README.md                       # Main project documentation
-├── extensions/                     # Pre-packaged release archives
-│   ├── README.md                   # Packaging reference
-│   ├── nuvio-google-search-chromium-v1.1.0.zip
-│   └── nuvio-google-search-firefox-v1.1.0.zip
+├── assets/
+│   ├── diagrams/
+│   │   └── search-launch-flow.svg  # End-to-end search launch & ecosystem diagram
+│   ├── logo.png
+│   └── logo.svg
+├── extensions/                     # Packaging reference & legacy offline archives (latest ZIPs on GitHub Releases)
+│   └── README.md                   # Packaging reference
 ├── guide/                          # Technical guides and specifications
 │   ├── architecture.md
 │   ├── configuration.md
@@ -202,11 +196,12 @@ nuvio-google-search/
 │   ├── design.md
 │   ├── google-search-dom.md
 │   └── installation.md
-├── src/                            # Manifest V3 extension source
+├── src/                            # Manifest V3 extension source (25 packaged assets)
 │   ├── manifest.json
 │   ├── content/google.js
 │   ├── content/google.css
 │   ├── content/nuvio-web.js
+│   ├── content/status.js
 │   ├── icons/
 │   │   ├── icon-*.png
 │   │   ├── icon.svg
@@ -220,7 +215,8 @@ nuvio-google-search/
 ├── scripts/
 │   └── build.py                    # Build and packaging automation
 └── tests/
-    └── test_runner.py              # Automated test suite (manifest, syntax, DOM, zips)
+    ├── shortcut.test.cjs           # Kitsu AniZip verification & shortcut DOM unit tests
+    └── test_runner.py              # Automated test suite (manifest, syntax, DOM, zips, 0-emoji guard)
 ```
 
 ---

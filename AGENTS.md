@@ -24,12 +24,12 @@ nuvio-google-search/
 ├── LICENSE                         # MIT License
 ├── README.md                       # Root open-source documentation
 ├── assets/
+│   ├── diagrams/
+│   │   └── search-launch-flow.svg  # Web launch & status flow diagram
 │   ├── logo.png                    # 512x512 master extension logo
 │   └── logo.svg                    # Vector master logo
-├── extensions/                     # Pre-packaged release archives
-│   ├── README.md                   # Archive manifest and instructions
-│   ├── nuvio-google-search-chromium-v1.1.0.zip
-│   └── nuvio-google-search-firefox-v1.1.0.zip
+├── extensions/                     # Packaging instructions (latest release zips on GitHub Releases)
+│   └── README.md                   # Archive manifest and instructions
 ├── guide/                          # Comprehensive technical guides
 │   ├── architecture.md             # System design and component data flow
 │   ├── configuration.md            # Storage schema and option keys
@@ -43,7 +43,8 @@ nuvio-google-search/
 │   ├── content/
 │   │   ├── google.js               # Google SERP content script
 │   │   ├── google.css              # Styles for injected cards and buttons
-│   │   └── nuvio-web.js            # Companion script for Nuvio Web client
+│   │   ├── nuvio-web.js            # Companion script for Nuvio Web client
+│   │   └── status.js               # Version status responder for Nuvio Web /extensions
 │   ├── icons/
 │   │   ├── icon-16.png             # 16x16 icon
 │   │   ├── icon-32.png             # 32x32 icon
