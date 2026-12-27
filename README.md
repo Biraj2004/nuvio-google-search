@@ -100,8 +100,8 @@ Clicking the Nuvio option initiates a direct web streaming pipeline:
 | Project | Role | Integration |
 | :--- | :--- | :--- |
 | **[Nuvio Web Enhanced](https://github.com/Biraj2004/nuvio-web-enhanced)** | Next.js web client & multi-engine player | Receives `?q=&imdb=&type=&year=` launches, opens exact details, and checks extension version on `/extensions`. |
-| **[UnifiedMeta (`UNI-Metadata-Sync`)](https://github.com/Biraj2004/UNI-Metadata-Sync)** | Cloudflare-native AIOMetadata + AniSync gateway | Supplies the unified Kitsu, IMDb, and TMDB catalogs and UTC-safe `+1 TBA` episode rosters inside Nuvio Web. |
-| **[UnifiedPoster](https://github.com/Biraj2004/Unified-Poster--Addon)** | Free Cloudflare artwork, logo & still engine | Keeps anime split-cour posters, clearlogos, and episode stills clean when paired with UnifiedMeta. |
+| **[UnifiedMeta (`UNI-Metadata-Sync`)](https://github.com/Biraj2004/UNI-Metadata-Sync)** | Hosted Cloudflare AIOMetadata + AniSync gateway | Supplies unified Kitsu, IMDb, and TMDB catalogs and UTC-safe `+1 TBA` episode rosters inside Nuvio Web ([live](https://uni-metadata-sync.newkid.workers.dev/)). |
+| **[Dupur Matinee (`Dupur-Matinee`)](https://github.com/Biraj2004/Dupur-Matinee)** | Rule-based peak Bengali movie catalog (`138` films) | Serves the single `Dupur Bengali Movies` (`dupur.catalog`) daily 70/30 IST shelf inside Nuvio Web ([live](https://dupur-matinee.newkid.workers.dev/)). |
 
 ---
 
