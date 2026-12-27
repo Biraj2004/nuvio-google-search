@@ -30,6 +30,7 @@ Directly opens titles in **[Nuvio Web Enhanced](https://nuvio-web-enhanced-rho.v
 - [Configuration](#configuration)
 - [Documentation Index](#documentation-index)
 - [Project Architecture](#project-architecture)
+- [Data Sources & Disclaimer](#data-sources--disclaimer)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -218,6 +219,15 @@ nuvio-google-search/
     ├── shortcut.test.cjs           # Kitsu AniZip verification & shortcut DOM unit tests
     └── test_runner.py              # Automated test suite (manifest, syntax, DOM, zips, 0-emoji guard)
 ```
+
+---
+
+## Data Sources & Disclaimer
+
+> **Public Data & Non-Ownership Disclaimer:** Movie and series titles, release years, IMDb/TMDB/Kitsu identifiers, and search panels processed by this extension come strictly from publicly available search result pages (Google Search, DuckDuckGo, Brave Search), public metadata APIs ([AniZip](https://ani.zip/)), and your configured [Nuvio Web Enhanced](https://nuvio-web-enhanced-rho.vercel.app/) addons. None of this third-party media data belongs to, is hosted by, or is claimed by the developer (`Biraj Sarkar` / `@Biraj2004`), and no affiliation or endorsement with Google, DuckDuckGo, Brave, IMDb, or TMDB is implied.
+
+- **Client-Side Tooling Only:** This repository provides browser extension scripts only and stores no external media catalog, video files, or user browsing telemetry.
+- **Public Upstream Attribution:** All displayed movie/TV metadata and identifiers originate from public third-party search engines and community APIs strictly on an informational basis.
 
 ---
 
