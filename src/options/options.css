@@ -103,6 +103,15 @@ body {
   margin-bottom: 20px;
 }
 
+.card-notice {
+  padding: 18px 24px;
+}
+
+.card-desc-flush {
+  margin-bottom: 0;
+  line-height: 1.55;
+}
+
 .form-group {
   margin-bottom: 18px;
 }
