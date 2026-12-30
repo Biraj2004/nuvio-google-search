@@ -103,6 +103,7 @@ Clicking the Nuvio option initiates a direct web streaming pipeline:
 | **[Nuvio Web Enhanced](https://github.com/Biraj2004/nuvio-web-enhanced)** | Next.js web client & multi-engine player | Receives `?q=&imdb=&type=&year=` launches, opens exact details, and checks extension version on `/extensions`. |
 | **[UnifiedMeta (`UNI-Metadata-Sync`)](https://github.com/Biraj2004/UNI-Metadata-Sync)** | Hosted Cloudflare AIOMetadata + AniSync gateway | Supplies unified Kitsu, IMDb, and TMDB catalogs and UTC-safe `+1 TBA` episode rosters inside Nuvio Web ([live](https://uni-metadata-sync.newkid.workers.dev/)). |
 | **[Dupur Matinee (`Dupur-Matinee`)](https://github.com/Biraj2004/Dupur-Matinee)** | Rule-based peak Bengali movie catalog (`138` films) | Serves the single `Dupur Bengali Movies` (`dupur.catalog`) daily 70/30 IST shelf inside Nuvio Web ([live](https://dupur-matinee.newkid.workers.dev/)). |
+| **[Torbox Library Sync Addon](https://github.com/Biraj2004/torbox-library-sync-addon)** | Personal TorBox Torrent / WebDL / Usenet streamer | Resolves cached TorBox cloud streams inside Nuvio Web and Stremio via HKDF + AES-256-GCM tokens ([live](https://torbox-library-sync-addon.vercel.app/)). |
 
 ---
 
